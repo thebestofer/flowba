@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Studio 3D Flowba : entrez les mesures et les couleurs, obtenez votre pièce meublée en 3D, en image et en vidéo.">
+<style>*,*::before,*::after{box-sizing:border-box}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Studio 3D Flowba</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Mise en page : atelier sombre, panneau de réglages à gauche, scène 9:16 à droite (empilés sur cellulaire) */
+:root {
+  --bg: #0B1220;          /* marine Flowba */
+  --panel: #111A2C;
+  --line: #24314A;
+  --fg: #E8EEF7;
+  --muted: #93A1B8;
+  --cyan: #22D3EE;        /* accent Flowba */
+  --yellow: #FFD400;
+  --red: #EB232D;
+  --display: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 4vw, 36px); margin: 0; letter-spacing: .5px; text-wrap: balance; }
+h1 span { color: var(--cyan); }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.brand { font-family: var(--display); color: var(--bg); background: var(--yellow); padding: 6px 14px; border-radius: 999px; font-size: 15px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 18px; min-width: 0; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+legend { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin-bottom: 8px; padding: 0; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.rooms button { background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font: 600 14px var(--body); cursor: pointer; }
+.rooms button[aria-pressed="true"] { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+.dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+input[type=number], input[type=text] { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.unit { position: relative; }
+.unit input { padding-right: 30px; }
+.unit::after { content: "m"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+.err { color: #FF8A8F; font-size: 13px; margin: 0; }
+.row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (max-width: 420px) { .row { grid-template-columns: minmax(0, 1fr); } }
+.row > span { font-size: 13px; color: var(--muted); }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sw button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.sw button[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--bg) inset; }
+.sw .chip { width: auto; height: 32px; border-radius: 8px; padding: 0 10px; color: var(--fg); background: var(--bg); font: 600 13px var(--body); }
+.sw input[type=color] { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 2px; cursor: pointer; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .actions { grid-template-columns: minmax(0, 1fr); } }
+.btn { border: 0; border-radius: 10px; padding: 13px 10px; font: 700 15px var(--body); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn.img { background: var(--cyan); color: var(--bg); }
+.btn.vid { background: var(--yellow); color: var(--bg); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
+.stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 10px; min-width: 0; }
+.frame { position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+.frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: none; }
+.hint { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+.out { display: grid; gap: 10px; }
+.out img, .out video { width: 100%; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+.out .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.prog { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--yellow); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Studio 3D <span>Flowba</span></h1>
+      <p class="sub">Entrez les mesures et les couleurs : la pièce se monte en 3D, prête en image ou en vidéo pour votre client.</p>
+    </div>
+    <div class="brand">flowba.io</div>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="form" novalidate>
+      <fieldset>
+        <legend>Pièce</legend>
+        <div class="rooms" id="rooms"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mesures</legend>
+        <div class="dims">
+          <label class="f">Largeur<div class="unit"><input id="w" type="number" step="0.1" min="2" max="10" value="4.2" inputmode="decimal"></div></label>
+          <label class="f">Profondeur<div class="unit"><input id="d" type="number" step="0.1" min="2" max="10" value="3.4" inputmode="decimal"></div></label>
+          <label class="f">Hauteur<div class="unit"><input id="h" type="number" step="0.1" min="2.2" max="4" value="2.6" inputmode="decimal"></div></label>
+        </div>
+        <p class="err" id="err" hidden></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Couleurs</legend>
+        <div class="row"><span>Murs</span><div class="sw" id="sw-wall"></div></div>
+        <div class="row"><span id="lbl-main">Armoires</span><div class="sw" id="sw-main"></div></div>
+        <div class="row"><span id="lbl-acc">Comptoir</span><div class="sw" id="sw-acc"></div></div>
+        <div class="row"><span>Plancher</span><div class="sw" id="sw-floor"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Textes de la vidéo</legend>
+        <div class="two">
+          <label class="f">Prénom du client<input id="client" type="text" maxlength="24" placeholder="Ex. : Julie"></label>
+          <label class="f">Votre entreprise<input id="company" type="text" maxlength="32" placeholder="Ex. : ABQ Construction"></label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" id="play">Voir l'animation</button>
+        <button class="btn img" type="button" id="shot">Créer l'image</button>
+        <button class="btn vid" type="button" id="rec">Créer la vidéo</button>
+      </div>
+      <div class="prog" id="prog" hidden><i></i></div>
+      <p class="status" id="status" role="status"></p>
+
+      <div class="out" id="out" hidden>
+        <div class="bar"><strong id="out-title">Résultat</strong><button class="btn img" type="button" id="save">Télécharger</button></div>
+        <img id="out-img" alt="Rendu 3D de la pièce" hidden>
+        <video id="out-vid" controls playsinline hidden></video>
+      </div>
+    </form>
+
+    <div class="stage">
+      <div class="frame" id="frame">
+        <canvas id="gl"></canvas>
+        <canvas id="hud"></canvas>
+      </div>
+      <p class="hint">Glissez pour tourner autour de la pièce · pincez ou roulette pour zoomer</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------------ données
+const ROOMS = {
+  cuisine:  { label: "Cuisine",        main: "Armoires",  acc: "Comptoir", w: 4.2, d: 3.4 },
+  sdb:      { label: "Salle de bain",  main: "Vanité",    acc: "Accents",  w: 2.8, d: 2.4 },
+  chambre:  { label: "Chambre",        main: "Meubles",   acc: "Literie",  w: 3.8, d: 3.6 },
+  salon:    { label: "Salon",          main: "Canapé",    acc: "Coussins", w: 4.8, d: 4.0 },
+  bureau:   { label: "Bureau",         main: "Meubles",   acc: "Accents",  w: 3.0, d: 2.8 },
+};
+const WALLS = [["Blanc chaud", "#EFEBE4"], ["Gris perle", "#D9DCDF"], ["Greige", "#D6CCBE"], ["Bleu brume", "#C9D6E0"], ["Vert sauge", "#C7D1BF"], ["Terracotta", "#D9A58A"]];
+const MAINS = [["Blanc", "#F4F2EE"], ["Vert sauge", "#8FA58C"], ["Bleu marine", "#26344F"], ["Gris ardoise", "#5B6470"], ["Noyer", "#7A5236"], ["Noir mat", "#22252A"]];
+const ACCS  = [["Quartz blanc", "#F5F4F0"], ["Marbre gris", "#C9CACB"], ["Bois chêne", "#C49A6C"], ["Noir", "#1C1D20"], ["Laiton", "#C8A44D"], ["Corail", "#E4572E"]];
+const FLOORS = [["Chêne clair", "oak"], ["Noyer foncé", "walnut"], ["Béton", "concrete"], ["Céramique", "tile"]];
+
+const state = { room: "cuisine", w: 4.2, d: 3.4, h: 2.6, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", client: "", company: "" };
+
+// ------------------------------------------------------------------ interface
+function buildRooms() {
+  const box = $("rooms");
+  for (const [k, r] of Object.entries(ROOMS)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = r.label; b.dataset.k = k; b.setAttribute("aria-pressed", k === state.room);
+    b.addEventListener("click", () => {
+      state.room = k;
+      for (const o of box.children) o.setAttribute("aria-pressed", o.dataset.k === k);
+      $("w").value = r.w; $("d").value = r.d; readDims();
+      $("lbl-main").textContent = r.main; $("lbl-acc").textContent = r.acc;
+      rebuild(true);
+    });
+    box.appendChild(b);
+  }
+}
+function swatches(id, list, key, isFloor) {
+  const box = $(id);
+  const set = (v) => { state[key] = v; for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", o.dataset.v === v); rebuild(false); };
+  for (const [name, v] of list) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.v = v; b.title = name; b.setAttribute("aria-label", name);
+    b.setAttribute("aria-pressed", state[key] === v);
+    if (isFloor) { b.className = "chip"; b.textContent = name; } else b.style.background = v;
+    b.addEventListener("click", () => set(v));
+    box.appendChild(b);
+  }
+  if (!isFloor) {
+    const c = document.createElement("input");
+    c.type = "color"; c.id = id + "-custom"; c.value = state[key]; c.title = "Couleur sur mesure"; c.setAttribute("aria-label", "Couleur sur mesure");
+    c.addEventListener("input", () => { state[key] = c.value; for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); rebuild(false); });
+    box.appendChild(c);
+  }
+}
+function readDims() {
+  const w = parseFloat($("w").value), d = parseFloat($("d").value), h = parseFloat($("h").value);
+  const bad = [];
+  if (!(w >= 2 && w <= 10)) bad.push("la largeur (entre 2 et 10 m)");
+  if (!(d >= 2 && d <= 10)) bad.push("la profondeur (entre 2 et 10 m)");
+  if (!(h >= 2.2 && h <= 4)) bad.push("la hauteur (entre 2,2 et 4 m)");
+  const e = $("err");
+  if (bad.length) { e.textContent = "Vérifiez " + bad.join(", ") + "."; e.hidden = false; return false; }
+  e.hidden = true; state.w = w; state.d = d; state.h = h; return true;
+}
+const fmt = (x) => x.toFixed(1).replace(".", ",") + " m";
+
+// ------------------------------------------------------------------ 3D
+const GLW = 720, GLH = 1280;
+const gl = $("gl"), hud = $("hud");
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(GLW, GLH, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+hud.width = GLW; hud.height = GLH;
+const hx = hud.getContext("2d");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#E9EDF2");
+const camera = new THREE.PerspectiveCamera(58, GLW / GLH, 0.05, 200);
+const controls = new THREE.OrbitControls(camera, hud);
+hud.style.pointerEvents = "auto";
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 1.5; controls.maxDistance = 25;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a894, 0.42));
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.8);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+const fill = new THREE.PointLight(0xffe6c7, 0.45, 0, 2); scene.add(fill);
+
+let room = new THREE.Group(); scene.add(room);
+let pops = [];         // groupes qui « poussent » pendant l'animation
+let walls = null;
+
+const C = (hex) => new THREE.Color(hex).convertSRGBToLinear();
+function std(hex, rough = 0.6, metal = 0, extra = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: C(hex), roughness: rough, metalness: metal }, extra)); }
+function shade(hex, k) { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return "#" + c.getHexString(); }
+
+function floorTexture(kind) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 512; const x = cv.getContext("2d");
+  if (kind === "tile") {
+    x.fillStyle = "#EDEDEA"; x.fillRect(0, 0, 512, 512); x.strokeStyle = "#C9C7C1"; x.lineWidth = 4;
+    for (let i = 0; i <= 512; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
+  } else if (kind === "concrete") {
+    x.fillStyle = "#B9BBBC"; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { const v = 150 + Math.random() * 70 | 0; x.fillStyle = `rgba(${v},${v},${v},.25)`; x.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); }
+  } else {
+    const base = kind === "walnut" ? [104, 70, 46] : [196, 152, 106];
+    const rows = 8, rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      let off = (r % 2) * 170 + (r * 97) % 120;
+      for (let p = -1; p < 3; p++) {
+        const v = (Math.random() - .5) * 26;
+        x.fillStyle = `rgb(${base[0] + v | 0},${base[1] + v * .8 | 0},${base[2] + v * .6 | 0})`;
+        x.fillRect(off + p * 256, r * rh, 256, rh);
+        for (let g = 0; g < 14; g++) { x.strokeStyle = `rgba(60,35,20,${Math.random() * .08})`; x.beginPath(); const yy = r * rh + Math.random() * rh; x.moveTo(off + p * 256, yy); x.bezierCurveTo(off + p * 256 + 80, yy + 3, off + p * 256 + 170, yy - 3, off + p * 256 + 256, yy); x.stroke(); }
+        x.fillStyle = "rgba(40,25,15,.35)"; x.fillRect(off + p * 256, r * rh, 2, rh);
+      }
+      x.fillStyle = "rgba(40,25,15,.4)"; x.fillRect(0, r * rh, 512, 2);
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  return t;
+}
+
+// boîte par coins (x : largeur, y : hauteur, z : profondeur ; mur du fond à z = 0)
+function box(g, x0, x1, y0, y1, z0, z1, m, cast = true) {
+  const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m);
+  me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); me.castShadow = cast; me.receiveShadow = true; g.add(me); return me;
+}
+function cyl(g, x, y0, y1, z, r, m, seg = 24) {
+  const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), m);
+  me.position.set(x, (y0 + y1) / 2, z); me.castShadow = true; me.receiveShadow = true; g.add(me); return me;
+}
+function group(start) { const g = new THREE.Group(); g.userData.start = start; room.add(g); pops.push(g); return g; }
+
+function rebuild(reframe) {
+  if (!readDims()) return;
+  scene.remove(room); room.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  room = new THREE.Group(); scene.add(room); pops = [];
+  const { w: W, d: D, h: H } = state;
+  const M = {
+    wall: std(state.wall, 0.95), main: std(state.main, 0.45), body: std(shade(state.main, -0.06), 0.6),
+    acc: std(state.acc, 0.25), black: std("#1A1B1E", 0.4), steel: std("#D3D6DA", 0.35, 0.25), handle: std("#2B2B2B", 0.4, 0.2),
+    glass: std("#CFE6FF", 0.05, 0, { emissive: C("#CFE6FF"), emissiveIntensity: 0.9 }), white: std("#F7F7F5", 0.3),
+    wood: std("#B07F55", 0.55), plant: std("#4E7A45", 0.7), pot: std("#D8CFC2", 0.8), fabric: std(shade(state.wall, -0.25), 0.9),
+    lamp: std("#FFE9C7", 0.4, 0, { emissive: C("#FFD9A8"), emissiveIntensity: 1.2 }), mirror: std("#DCE6EE", 0.08, 0.2, { emissive: C("#B8C8D6"), emissiveIntensity: 0.25 }),
+  };
+  // plancher
+  const ft = floorTexture(state.floor); ft.repeat.set(W / 1.6, D / 1.6);
+  const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: state.floor === "tile" ? 0.45 : 0.8 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(W / 2, 0, D / 2); fl.receiveShadow = true; room.add(fl);
+  const plinth = std("#DADDE2", 0.9); box(room, -0.15, W, -0.07, -0.006, 0, D + 0.02, plinth, false);
+  // murs (fond + gauche), qui montent au début
+  walls = new THREE.Group(); walls.userData.wall = true; room.add(walls);
+  box(walls, -0.12, W, 0, H, -0.12, 0, M.wall); box(walls, -0.12, 0, 0, H, 0, D, M.wall);
+  // fenêtre au mur du fond
+  const wx = state.room === "cuisine" ? Math.min(1.5, W * 0.36) : W / 2, ww = Math.min(1.2, W * 0.3);
+  box(walls, wx - ww / 2, wx + ww / 2, H * 0.42, H * 0.85, 0, 0.01, M.glass, false);
+  box(walls, wx - ww / 2 - 0.04, wx + ww / 2 + 0.04, H * 0.42 - 0.04, H * 0.42, 0, 0.05, M.white);
+  box(walls, wx - 0.015, wx + 0.015, H * 0.42, H * 0.85, 0, 0.025, M.black, false);
+  box(walls, wx - ww / 2, wx + ww / 2, H * 0.635 - 0.015, H * 0.635 + 0.015, 0, 0.025, M.black, false);
+  const B = { W, D, H, M, wx };
+  ({ cuisine: kitchen, sdb: bathroom, chambre: bedroom, salon: living, bureau: office })[state.room](B);
+  // lumières
+  sun.position.set(W * 0.15, H * 3.2, D * 2.4); sun.target.position.set(W / 2, 0, D / 2);
+  const s = Math.max(W, D) * 0.9; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix();
+  fill.position.set(W / 2, H - 0.3, D / 2);
+  if (reframe) frameCamera();
+  setTimeline(99);
+}
+
+// ---------- meubles par pièce
+function doors(g, x0, x1, y0, y1, z, M, nWidth, horiz = true, handleY) {
+  const n = Math.max(1, Math.round((x1 - x0) / nWidth)), w = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) {
+    const a = x0 + i * w + 0.004, b = x0 + (i + 1) * w - 0.004;
+    if (horiz) { box(g, a, b, y0, y1, z, z + 0.02, M.main); box(g, a + 0.06, b - 0.06, handleY, handleY + 0.015, z + 0.02, z + 0.04, M.handle, false); }
+  }
+}
+function doorsZ(g, z0, z1, y0, y1, x, M, nWidth, handleY) {
+  const n = Math.max(1, Math.round((z1 - z0) / nWidth)), w = (z1 - z0) / n;
+  for (let i = 0; i < n; i++) {
+    const a = z0 + i * w + 0.004, b = z0 + (i + 1) * w - 0.004;
+    box(g, x - 0.02, x, y0, y1, a, b, M.main); box(g, x, x + 0.02, handleY, handleY + 0.015, a + 0.06, b - 0.06, M.handle, false);
+  }
+}
+function plant(g, x, z, y = 0, s = 1) {
+  cyl(g, x, y, y + 0.32 * s, z, 0.14 * s, (g.userData.M || null) || std("#D8CFC2", 0.8));
+  const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 20, 14), std("#4E7A45", 0.7));
+  leaves.position.set(x, y + 0.58 * s, z); leaves.scale.y = 1.25; leaves.castShadow = true; g.add(leaves);
+}
+function kitchen({ W, D, H, M, wx }) {
+  const runX1 = Math.min(W - 0.85, W * 0.78), dep = 0.6;
+  // bas, mur du fond
+  let g = group(0.00);
+  box(g, 0.6, runX1, 0.1, 0.88, 0, dep - 0.02, M.body); box(g, 0.6, runX1, 0, 0.1, 0, dep - 0.06, M.black, false);
+  doors(g, 0.6, runX1, 0.104, 0.88, dep - 0.02, M, 0.6, true, 0.8);
+  box(g, 0.59, runX1 + 0.01, 0.88, 0.92, 0, dep + 0.02, M.acc);
+  box(g, wx - 0.38, wx + 0.38, 0.905, 0.925, 0.1, 0.5, M.steel); cyl(g, wx, 0.92, 1.22, 0.07, 0.015, M.steel);
+  // bas, mur gauche
+  const zEnd = Math.min(D - 0.9, 2.8);
+  g = group(0.08);
+  box(g, 0, dep - 0.02, 0.1, 0.88, 0, zEnd, M.body); box(g, 0, dep - 0.06, 0, 0.1, 0, zEnd, M.black, false);
+  doorsZ(g, dep, zEnd, 0.104, 0.88, dep, M, 0.6, 0.8);
+  box(g, 0, dep + 0.02, 0.88, 0.92, 0, zEnd + 0.01, M.acc);
+  const cz = Math.min(1.5, zEnd * 0.6); box(g, 0.06, dep - 0.06, 0.92, 0.928, cz - 0.38, cz + 0.38, M.black);
+  // dosseret
+  g = group(0.16); box(g, 0, runX1, 0.92, 1.45, 0, 0.01, M.white, false); box(g, 0, 0.01, 0.92, 1.45, 0, zEnd, M.white, false);
+  // hauts
+  g = group(0.24);
+  const up = (x0, x1) => { if (x1 - x0 < 0.3) return; box(g, x0, x1, 1.5, Math.min(2.25, H - 0.1), 0, 0.33, M.body); doors(g, x0, x1, 1.5, Math.min(2.25, H - 0.1), 0.33, M, 0.45, true, 1.53); };
+  up(0, wx - Math.min(1.2, W * 0.3) / 2 - 0.05); up(wx + Math.min(1.2, W * 0.3) / 2 + 0.05, runX1);
+  box(g, 0, 0.33, 1.5, Math.min(2.25, H - 0.1), 0.6, cz - 0.42, M.body); doorsZ(g, 0.6, cz - 0.42, 1.5, Math.min(2.25, H - 0.1), 0.35, M, 0.45, 1.53);
+  if (zEnd - (cz + 0.42) > 0.3) { box(g, 0, 0.33, 1.5, Math.min(2.25, H - 0.1), cz + 0.42, zEnd, M.body); doorsZ(g, cz + 0.42, zEnd, 1.5, Math.min(2.25, H - 0.1), 0.35, M, 0.45, 1.53); }
+  // hotte
+  g = group(0.3); box(g, 0, 0.5, 1.62, 1.75, cz - 0.38, cz + 0.38, M.steel); box(g, 0, 0.28, 1.75, H, cz - 0.15, cz + 0.15, M.steel);
+  // frigo
+  g = group(0.36); const fx0 = runX1 + 0.03, fx1 = Math.min(W - 0.05, fx0 + 0.8);
+  box(g, fx0, fx1, 0, Math.min(2.2, H - 0.05), 0, 0.68, M.body); box(g, fx0 + 0.03, fx1 - 0.03, 0.1, 0.9, 0.68, 0.7, M.steel); box(g, fx0 + 0.03, fx1 - 0.03, 0.92, Math.min(2.15, H - 0.1), 0.68, 0.7, M.steel);
+  box(g, fx0 + 0.06, fx0 + 0.08, 1.0, 1.7, 0.7, 0.73, M.handle, false);
+  // îlot (si l'espace le permet)
+  const iw = Math.min(1.8, W - 2.2), id = 0.9, iz0 = dep + 0.95;
+  if (iw >= 1.0 && D - iz0 - id >= 0.75) {
+    const ix0 = Math.max(1.6, (W - iw) / 2 + 0.3), ix1 = Math.min(W - 0.4, ix0 + iw);
+    g = group(0.46);
+    box(g, ix0 + 0.02, ix1 - 0.02, 0.1, 0.88, iz0 + 0.02, iz0 + id - 0.25, M.body); box(g, ix0 + 0.06, ix1 - 0.06, 0, 0.1, iz0 + 0.06, iz0 + id - 0.3, M.black, false);
+    doors(g, ix0 + 0.02, ix1 - 0.02, 0.104, 0.88, iz0 - 0.0, M, 0.6, true, 0.8);
+    box(g, ix0 + 0.02, ix1 - 0.02, 0.1, 0.88, iz0 + id - 0.27, iz0 + id - 0.25, M.main);
+    box(g, ix0, ix1, 0.88, 0.92, iz0 - 0.02, iz0 + id, M.acc);
+    const n = Math.max(2, Math.floor((ix1 - ix0) / 0.55));
+    for (let i = 0; i < n; i++) {
+      const sx = ix0 + (i + 0.5) * (ix1 - ix0) / n, sz = iz0 + id - 0.05; const s = group(0.56 + i * 0.05);
+      cyl(s, sx, 0.62, 0.66, sz, 0.19, M.wood); cyl(s, sx, 0.02, 0.62, sz, 0.025, M.handle, 12); cyl(s, sx, 0, 0.02, sz, 0.17, M.handle);
+    }
+    for (let i = 0; i < 3; i++) {
+      const lx = ix0 + (i + 0.5) * (ix1 - ix0) / 3, lz = iz0 + id / 2; const l = group(0.7 + i * 0.04);
+      cyl(l, lx, 1.95, H, lz, 0.004, M.black, 6);
+      const sh = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.2, 24, 1, true), std("#1E1E1E", 0.4, 0.6, { side: THREE.DoubleSide })); sh.position.set(lx, 1.88, lz); l.add(sh);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M.lamp); bulb.position.set(lx, 1.79, lz); l.add(bulb);
+    }
+  }
+  g = group(0.8); plant(g, runX1 - 0.25, 0.3, 0.92, 0.55);
+}
+function bathroom({ W, D, H, M, wx }) {
+  // vanité sous la fenêtre décalée
+  const vw = Math.min(1.4, W * 0.45), vx0 = W - vw - 0.25, vx1 = W - 0.25;
+  let g = group(0.0);
+  box(g, vx0, vx1, 0.18, 0.82, 0, 0.5, M.body); doors(g, vx0, vx1, 0.2, 0.8, 0.5, M, 0.5, true, 0.7);
+  box(g, vx0 - 0.01, vx1 + 0.01, 0.82, 0.86, 0, 0.53, M.acc);
+  const sinkX = (vx0 + vx1) / 2; box(g, sinkX - 0.25, sinkX + 0.25, 0.86, 0.98, 0.08, 0.44, M.white);
+  cyl(g, sinkX, 0.86, 1.08, 0.05, 0.014, M.steel);
+  g = group(0.1); box(g, vx0 + 0.05, vx1 - 0.05, 1.15, 1.95, 0, 0.02, M.mirror, false);
+  // baignoire le long du mur gauche
+  const tl = Math.min(1.7, D - 0.3);
+  g = group(0.2); box(g, 0, 0.78, 0, 0.58, 0, tl, M.white);
+  box(g, 0.08, 0.7, 0.5, 0.585, 0.08, tl - 0.08, std("#BFD8E6", 0.1));
+  cyl(g, 0.1, 0.58, 0.8, 0.15, 0.015, M.steel);
+  // paroi de verre
+  g = group(0.28); box(g, 0.78, 0.8, 0.58, 1.95, 0, tl * 0.55, std("#DDEFF7", 0.05, 0, { transparent: true, opacity: 0.25 }), false);
+  // carrelage mural derrière baignoire
+  g = group(0.12); box(g, 0, 0.012, 0.58, 2.0, 0, tl, M.white, false);
+  // toilette
+  if (vx0 - 0.85 > 0.9) {
+    const tx = vx0 - 0.45; g = group(0.36);
+    box(g, tx - 0.19, tx + 0.19, 0, 0.42, 0.18, 0.68, M.white); box(g, tx - 0.2, tx + 0.2, 0.42, 0.46, 0.15, 0.7, M.white);
+    box(g, tx - 0.22, tx + 0.22, 0.46, 0.85, 0, 0.18, M.white);
+  }
+  // tapis + plante + porte-serviettes
+  g = group(0.44); box(g, 1.0, Math.min(W - 0.4, 1.0 + 0.9), 0, 0.01, tl * 0.4, tl * 0.4 + 0.55, std(state.acc, 0.95), false);
+  g = group(0.5); box(g, 0.02, 0.06, 1.2, 1.24, tl + 0.15, Math.min(D - 0.1, tl + 0.75), M.steel); box(g, 0.03, 0.08, 0.7, 1.22, tl + 0.2, Math.min(D - 0.15, tl + 0.7), std(state.acc, 0.95));
+  g = group(0.56); plant(g, W - 0.35, Math.min(D - 0.4, 1.0), 0, 0.8);
+}
+function bedroom({ W, D, H, M }) {
+  const bw = Math.min(1.6, W - 1.4), bl = 2.05, bx0 = (W - bw) / 2 + 0.2, bx1 = bx0 + bw;
+  let g = group(0.0);
+  box(g, bx0 - 0.05, bx1 + 0.05, 0, 1.15, 0, 0.08, M.main); // tête de lit
+  box(g, bx0, bx1, 0.08, 0.36, 0.08, bl, M.main);           // base
+  box(g, bx0 + 0.03, bx1 - 0.03, 0.36, 0.58, 0.1, bl - 0.02, M.white); // matelas
+  box(g, bx0 + 0.02, bx1 - 0.02, 0.5, 0.62, 0.75, bl + 0.01, std(state.acc, 0.95)); // douillette
+  box(g, bx0 + 0.02, bx1 - 0.02, 0.56, 0.6, bl - 0.45, bl + 0.02, std(shade(state.acc, -0.12), 0.95)); // jeté
+  g = group(0.1);
+  for (const px of [bx0 + bw * 0.25, bx0 + bw * 0.75]) { const p = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.4, 0.14, 0.32), M.white); p.position.set(px, 0.66, 0.3); p.castShadow = true; g.add(p); }
+  for (const [x0, x1, t] of [[bx0 - 0.6, bx0 - 0.1, 0.18], [bx1 + 0.1, bx1 + 0.6, 0.24]]) {
+    if (x0 < 0.02 || x1 > W - 0.02) continue;
+    g = group(t); box(g, x0, x1, 0, 0.55, 0, 0.42, M.main); box(g, x0 + 0.02, x1 - 0.02, 0.3, 0.32, 0.42, 0.43, M.handle, false);
+    cyl(g, (x0 + x1) / 2, 0.55, 0.85, 0.2, 0.02, M.black, 8);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.2, 24, 1, true), M.lamp); sh.position.set((x0 + x1) / 2, 0.92, 0.2); g.add(sh);
+  }
+  // commode mur gauche
+  if (D > 2.6) { g = group(0.32); const z0 = Math.min(D - 1.6, 1.2), z1 = z0 + 1.2;
+    box(g, 0, 0.5, 0.05, 0.85, z0, z1, M.body);
+    for (let i = 0; i < 3; i++) { const y0 = 0.08 + i * 0.26; box(g, 0.5, 0.52, y0, y0 + 0.24, z0 + 0.02, z1 - 0.02, M.main); box(g, 0.52, 0.54, y0 + 0.11, y0 + 0.13, (z0 + z1) / 2 - 0.15, (z0 + z1) / 2 + 0.15, M.handle, false); }
+    box(g, 0, 0.02, 1.2, 2.0, z0 + 0.2, z1 - 0.2, M.mirror, false);
+  }
+  g = group(0.42); box(g, bx0 - 0.4, bx1 + 0.4, 0, 0.008, bl - 0.6, Math.min(D - 0.2, bl + 0.6), M.fabric, false);
+  g = group(0.5); plant(g, W - 0.35, Math.min(D - 0.4, 2.6), 0, 1);
+}
+function living({ W, D, H, M }) {
+  // meuble télé au mur du fond
+  const tw = Math.min(2.0, W - 1.2), tx0 = (W - tw) / 2 + 0.2, tx1 = tx0 + tw;
+  let g = group(0.0); box(g, tx0, tx1, 0.08, 0.5, 0, 0.42, M.body); doors(g, tx0, tx1, 0.1, 0.48, 0.42, { main: std(shade(state.main, 0.08), 0.5), handle: M.handle }, 0.5, true, 0.3);
+  g = group(0.08); box(g, (tx0 + tx1) / 2 - 0.65, (tx0 + tx1) / 2 + 0.65, 0.95, 1.7, 0.02, 0.06, M.black);
+  // canapé face au mur
+  const sw = Math.min(2.3, W - 1.4), sx0 = (W - sw) / 2 + 0.2, sx1 = sx0 + sw, sz = Math.min(D - 1.0, 3.0);
+  g = group(0.18);
+  box(g, sx0, sx1, 0.1, 0.42, sz - 0.5, sz + 0.4, M.main); box(g, sx0, sx1, 0.1, 0.85, sz + 0.2, sz + 0.42, M.main);
+  box(g, sx0 - 0.18, sx0, 0.1, 0.62, sz - 0.5, sz + 0.42, M.main); box(g, sx1, sx1 + 0.18, 0.1, 0.62, sz - 0.5, sz + 0.42, M.main);
+  for (let i = 0; i < 3; i++) box(g, sx0 + 0.02 + i * sw / 3, sx0 + (i + 1) * sw / 3 - 0.02, 0.42, 0.52, sz - 0.48, sz + 0.2, std(shade(state.main, 0.06), 0.9));
+  box(g, sx0, sx1, 0, 0.1, sz - 0.45, sz + 0.37, M.black, false);
+  g = group(0.28); for (const px of [sx0 + 0.35, sx1 - 0.35]) box(g, px - 0.22, px + 0.22, 0.5, 0.88, sz + 0.06, sz + 0.2, std(state.acc, 0.9));
+  // table basse + tapis
+  g = group(0.36); box(g, (W / 2) - 0.4 + 0.2, (W / 2) + 0.6, 0.0, 0.008, 0.9, sz - 0.2, M.fabric, false);
+  box(g, W / 2 - 0.4, W / 2 + 0.4 + 0.0, 0.36, 0.4, 1.3, sz - 0.85, M.wood);
+  for (const [a, b] of [[W / 2 - 0.36, 1.34], [W / 2 + 0.32, 1.34], [W / 2 - 0.36, sz - 0.93], [W / 2 + 0.32, sz - 0.93]]) box(g, a, a + 0.04, 0, 0.36, b, b + 0.04, M.black);
+  // étagère mur gauche
+  g = group(0.46); const z0 = 0.4, z1 = Math.min(D - 0.6, 1.6);
+  box(g, 0, 0.35, 0, Math.min(2.0, H - 0.3), z0, z0 + 0.03, M.body); box(g, 0, 0.35, 0, Math.min(2.0, H - 0.3), z1 - 0.03, z1, M.body);
+  for (let y = 0.02; y < Math.min(2.0, H - 0.3); y += 0.45) { box(g, 0, 0.35, y, y + 0.03, z0, z1, M.body);
+    for (let k = 0; k < 4; k++) { const bz = z0 + 0.08 + k * 0.12 + ((y * 7) % 0.1); if (bz + 0.06 < z1) box(g, 0.05, 0.28, y + 0.03, y + 0.3 - (k % 2) * 0.05, bz, bz + 0.05, std(["#C0392B", "#2E4A62", "#D9B44A", "#5D7A5A"][(k + (y * 10 | 0)) % 4], 0.8), false); } }
+  // fauteuil + lampe + plante
+  g = group(0.56); const ax = Math.min(W - 0.6, sx1 + 0.3) ; const az = 1.3;
+  if (ax + 0.4 < W) { box(g, ax - 0.4, ax + 0.4, 0.1, 0.45, az - 0.4, az + 0.4, std(state.acc, 0.9)); box(g, ax + 0.25, ax + 0.4, 0.1, 0.85, az - 0.4, az + 0.4, std(state.acc, 0.9)); }
+  g = group(0.64); cyl(g, 0.5, 0, 1.55, D - 0.4, 0.015, M.black, 8); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.26, 24, 1, true), M.lamp); sh.position.set(0.5, 1.6, D - 0.4); g.add(sh); cyl(g, 0.5, 0, 0.02, D - 0.4, 0.15, M.black);
+  g = group(0.7); plant(g, W - 0.35, 0.35, 0, 1.1);
+}
+function office({ W, D, H, M }) {
+  const dw = Math.min(1.6, W - 1.0), dx0 = (W - dw) / 2, dx1 = dx0 + dw;
+  let g = group(0.0); box(g, dx0, dx1, 0.72, 0.76, 0, 0.7, M.acc);
+  box(g, dx0, dx0 + 0.45, 0, 0.72, 0.02, 0.68, M.main); doors(g, dx0, dx0 + 0.45, 0.02, 0.7, 0.68, M, 0.45, true, 0.6);
+  box(g, dx1 - 0.04, dx1, 0, 0.72, 0.02, 0.68, M.main);
+  g = group(0.12); box(g, (dx0 + dx1) / 2 - 0.3, (dx0 + dx1) / 2 + 0.3, 0.86, 1.2, 0.12, 0.15, M.black); box(g, (dx0 + dx1) / 2 - 0.02, (dx0 + dx1) / 2 + 0.02, 0.76, 0.86, 0.12, 0.15, M.black);
+  g = group(0.22); const cx = (dx0 + dx1) / 2 + 0.1, cz = 1.0;
+  box(g, cx - 0.25, cx + 0.25, 0.45, 0.52, cz - 0.25, cz + 0.25, std("#2B2E33", 0.8)); box(g, cx - 0.25, cx + 0.25, 0.52, 1.05, cz + 0.2, cz + 0.27, std("#2B2E33", 0.8)); cyl(g, cx, 0.05, 0.45, cz, 0.03, M.steel, 10); cyl(g, cx, 0, 0.05, cz, 0.28, M.black);
+  g = group(0.32); for (let y = 1.4; y < Math.min(2.2, H - 0.2); y += 0.4) box(g, dx0, dx1, y, y + 0.03, 0, 0.25, M.main);
+  g = group(0.42); const z1 = Math.min(D - 0.4, 2.2);
+  box(g, 0, 0.4, 0, Math.min(2.0, H - 0.3), 0.6, 0.63, M.body); box(g, 0, 0.4, 0, Math.min(2.0, H - 0.3), z1 - 0.03, z1, M.body);
+  for (let y = 0.02; y < Math.min(2.0, H - 0.3); y += 0.4) box(g, 0, 0.4, y, y + 0.03, 0.6, z1, M.body);
+  g = group(0.5); box(g, dx0 - 0.2, dx1 + 0.2, 0, 0.008, 0.6, Math.min(D - 0.2, 1.8), M.fabric, false);
+  g = group(0.56); plant(g, W - 0.35, Math.min(D - 0.4, 1.5), 0, 1);
+}
+
+// ------------------------------------------------------------------ caméra et animation
+let base = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+function frameCamera() {
+  const { w: W, d: D, h: H } = state;
+  const tgt = new THREE.Vector3(W * 0.47, H * 0.3, D * 0.42);
+  const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+  const rad = Math.hypot(W, D) / 2 * 0.92;
+  const dist = rad / Math.sin(hf / 2);
+  const dir = new THREE.Vector3(0.52, 0.55, 0.66).normalize();
+  const pos = tgt.clone().add(dir.multiplyScalar(dist));
+  base = { pos, tgt };
+  camera.position.copy(pos); controls.target.copy(tgt); camera.up.set(0, 1, 0); controls.update();
+}
+const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const back = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.70158; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+const TL = 12; // durée de la vidéo (s)
+
+function topView() {
+  const { w: W, d: D } = state;
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const h = Math.max((W + 2.2) / 2 / Math.tan(hf / 2), (D + 3.5) / 2 / Math.tan(vf / 2));
+  return new THREE.Vector3(W / 2, h, D / 2 + 0.25);
+}
+function setTimeline(t) {
+  // murs : 0,4 à 2,2 s ; meubles : 3,2 à 6,8 s
+  const wy = 0.02 + 0.98 * ease((t - 0.4) / 1.8);
+  if (walls) walls.scale.y = wy;
+  for (const g of pops) { const k = back((t - 3.2 - g.userData.start * 4.2) / 0.45); g.scale.set(1, Math.max(0.001, k), 1); g.visible = k > 0.002; }
+}
+function camAt(t) {
+  const { w: W, d: D, h: H } = state;
+  const top = topView(), ctr = new THREE.Vector3(W / 2, 0, D / 2);
+  if (t < 3) { camera.position.copy(top).add(new THREE.Vector3(0, -t * 0.15, 0)); camera.up.set(0, 0, -1); camera.lookAt(ctr); camera.updateMatrixWorld(); return; }
+  const k = ease((t - 3) / 4);
+  const p = top.clone().lerp(base.pos, k), tg = ctr.clone().lerp(base.tgt, k);
+  if (t > 7) { // lent travelling autour
+    const a = (t - 7) / 5 * 0.45, v = base.pos.clone().sub(base.tgt);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); v.multiplyScalar(1 - (t - 7) / 5 * 0.22); v.y *= 1 - (t - 7) / 5 * 0.25;
+    p.copy(base.tgt).add(v);
+  }
+  camera.up.set(0, 1, 0).lerp(new THREE.Vector3(0, 0, -1), 1 - ease((t - 3) / 1.2)).normalize();
+  camera.position.copy(p); camera.lookAt(tg); camera.updateMatrixWorld();
+}
+
+// ------------------------------------------------------------------ textes (HUD)
+const YEL = "#FFD400", RED = "#EB232D", NAVY = "#0B1220", CYAN = "#22D3EE";
+function bigText(x, lines, y, size, color, pop = 1) {
+  x.save(); x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = `${size}px "Archivo Black", "Arial Black", Impact, sans-serif`;
+  x.translate(GLW / 2, y); x.scale(pop, pop);
+  lines.forEach((l, i) => {
+    const yy = (i - (lines.length - 1) / 2) * size * 1.08;
+    x.lineJoin = "round"; x.lineWidth = size * 0.16; x.strokeStyle = "#000"; x.strokeText(l, 0, yy);
+    x.fillStyle = color; x.fillText(l, 0, yy);
+  });
+  x.restore();
+}
+function boxText(x, text, y, size, bg = RED, fg = "#fff", pop = 1) {
+  x.save(); x.font = `${size}px "Archivo Black", "Arial Black", Impact, sans-serif`;
+  const w = x.measureText(text).width + size * 1.1, h = size * 1.6;
+  x.translate(GLW / 2, y); x.scale(pop, pop);
+  x.fillStyle = bg; roundRect(x, -w / 2, -h / 2, w, h, 12); x.fill();
+  x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 0, size * 0.04);
+  x.restore();
+}
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function badge(x) {
+  x.save(); x.font = `600 22px Inter, system-ui, sans-serif`; const t = "flowba.io", w = x.measureText(t).width + 34;
+  x.fillStyle = "rgba(11,18,32,.85)"; roundRect(x, GLW - w - 24, 24, w, 44, 22); x.fill();
+  x.fillStyle = CYAN; x.textBaseline = "middle"; x.fillText(t, GLW - w - 24 + 17, 47); x.restore();
+}
+function project(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * GLW, (1 - p.y) / 2 * GLH]; }
+function dimLine(x, a, b, label, t) {
+  const [x0, y0] = project(a), [x1, y1] = project(b);
+  x.save(); x.globalAlpha = t; x.strokeStyle = NAVY; x.fillStyle = NAVY; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+  const nx = -(y1 - y0), ny = x1 - x0, L = Math.hypot(nx, ny) || 1;
+  for (const [px, py] of [[x0, y0], [x1, y1]]) { x.beginPath(); x.moveTo(px - nx / L * 14, py - ny / L * 14); x.lineTo(px + nx / L * 14, py + ny / L * 14); x.stroke(); }
+  x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; x.translate(mx, my);
+  if (Math.abs(y1 - y0) > Math.abs(x1 - x0)) x.rotate(-Math.PI / 2);
+  const tw = x.measureText(label).width + 20; x.fillStyle = "#E9EDF2"; x.fillRect(-tw / 2, -24, tw, 48);
+  x.fillStyle = NAVY; x.fillText(label, 0, 2); x.restore();
+}
+function hudAt(x, t, video) {
+  x.clearRect(0, 0, GLW, GLH);
+  const R = ROOMS[state.room], { w: W, d: D } = state, name = state.client.trim();
+  const pop = (t0) => back((t - t0) / 0.3);
+  if (video) {
+    if (t < 3.1) {
+      const a = 1 - ease((t - 2.6) / 0.5);
+      dimLine(x, new THREE.Vector3(0, 0, D + 0.55), new THREE.Vector3(W, 0, D + 0.55), fmt(W), a);
+      dimLine(x, new THREE.Vector3(-0.55, 0, 0), new THREE.Vector3(-0.55, 0, D), fmt(D), a);
+      if (t > 0.3) boxText(x, R.label.toUpperCase(), 150, 34, NAVY, CYAN, pop(0.3));
+      if (t > 0.8) bigText(x, [name ? `LES MESURES DE ${name.toUpperCase()}` : "VOS MESURES"], 1110, name ? 44 : 64, YEL, pop(0.8));
+      if (t > 1.4) boxText(x, `${fmt(W)} × ${fmt(D)}`, 1205, 40, RED, "#fff", pop(1.4));
+    } else if (t < 7) {
+      if (t > 3.3) bigText(x, ["EN 3D,", "AVANT LES TRAVAUX"], 200, 54, YEL, pop(3.3));
+      if (t > 5.2) boxText(x, `${R.label} · ${fmt(W)} × ${fmt(D)}`, 1190, 30, RED, "#fff", pop(5.2));
+    } else if (t < 10.2) {
+      bigText(x, [name ? `${name.toUpperCase()}, ÇA VOUS PLAÎT ?` : "ÇA VOUS PLAÎT ?"], 190, name ? 42 : 56, YEL, pop(7.1));
+      if (t > 8.2) boxText(x, "COULEURS AU CHOIX", 1190, 34, RED, "#fff", pop(8.2));
+    }
+    if (t >= 10.2) {
+      const a = ease((t - 10.2) / 0.4);
+      x.save(); x.globalAlpha = a; x.fillStyle = NAVY; x.fillRect(0, 0, GLW, GLH);
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = "#fff"; x.font = `120px "Archivo Black", "Arial Black", sans-serif`; x.fillText("FlowBA", GLW / 2, 470);
+      x.fillStyle = CYAN; x.fillRect(GLW / 2 - 100, 548, 200, 6);
+      x.font = `700 36px Inter, system-ui, sans-serif`; x.fillText("Votre projet en 3D", GLW / 2, 620);
+      x.fillStyle = "#fff"; x.font = `500 30px Inter, system-ui, sans-serif`; x.fillText("avant de signer la soumission", GLW / 2, 670);
+      if (state.company.trim()) { x.fillStyle = "#93A1B8"; x.font = `500 26px Inter, system-ui, sans-serif`; x.fillText("Proposé par " + state.company.trim(), GLW / 2, 740); }
+      x.fillStyle = YEL; roundRect(x, GLW / 2 - 200, 820, 400, 90, 45); x.fill();
+      x.fillStyle = NAVY; x.font = `52px "Archivo Black", "Arial Black", sans-serif`; x.fillText("flowba.io", GLW / 2, 868);
+      x.restore();
+      return;
+    }
+  }
+  badge(x);
+}
+function stillHud(x) {
+  x.clearRect(0, 0, GLW, GLH);
+  const R = ROOMS[state.room], name = state.client.trim();
+  bigText(x, [name ? `LE PROJET DE ${name.toUpperCase()}` : R.label.toUpperCase() + " EN 3D"], 170, name ? 44 : 60, YEL);
+  boxText(x, `${R.label} · ${fmt(state.w)} × ${fmt(state.d)} · ${fmt(state.h)}`, 250, 26, RED);
+  x.save(); x.fillStyle = "rgba(11,18,32,.9)"; x.fillRect(0, GLH - 120, GLW, 120);
+  x.textBaseline = "middle"; x.fillStyle = "#fff"; x.font = `40px "Archivo Black", "Arial Black", sans-serif`; x.fillText("FlowBA", 36, GLH - 72);
+  x.fillStyle = "#93A1B8"; x.font = `500 22px Inter, system-ui, sans-serif`; x.fillText(state.company.trim() ? "Proposé par " + state.company.trim() : "Votre projet en 3D avant de signer", 36, GLH - 34);
+  x.textAlign = "right"; x.fillStyle = YEL; x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.fillText("flowba.io", GLW - 36, GLH - 60);
+  x.restore();
+}
+
+// ------------------------------------------------------------------ boucle
+let mode = "live", t0 = 0, recT = null;
+function loop(now) {
+  if (mode === "hold") { requestAnimationFrame(loop); return; }
+  if (mode === "live") { controls.update(); setTimeline(99); hudAt(hx, 99, false); }
+  else {
+    const t = recT !== null ? recT : (now - t0) / 1000;
+    setTimeline(t); camAt(t); hudAt(hx, t, true);
+    if (recT === null && t > TL) { mode = "live"; camera.up.set(0, 1, 0); frameCamera(); }
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ------------------------------------------------------------------ export
+const comp = document.createElement("canvas"); comp.width = GLW; comp.height = GLH; const cx = comp.getContext("2d");
+function composite() { cx.drawImage(gl, 0, 0, GLW, GLH); cx.drawImage(hud, 0, 0, GLW, GLH); }
+let lastFile = null;
+function showOut(kind, blob, filename) {
+  lastFile = { blob, filename }; $("out").hidden = false;
+  const url = URL.createObjectURL(blob);
+  $("out-img").hidden = kind !== "img"; $("out-vid").hidden = kind !== "vid";
+  if (kind === "img") { $("out-img").src = url; $("out-title").textContent = "Image 3D prête"; }
+  else { $("out-vid").src = url; $("out-title").textContent = "Vidéo 3D prête"; }
+}
+const slug = () => (ROOMS[state.room].label + "-" + state.w + "x" + state.d).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9.x-]+/g, "-");
+function busy(on, msg) { for (const id of ["play", "shot", "rec"]) $(id).disabled = on; $("status").textContent = msg || ""; }
+
+$("shot").addEventListener("click", () => {
+  if (!readDims()) return;
+  mode = "live"; setTimeline(99); controls.update();
+  // rendu haute définition 1080 x 1920
+  const big = document.createElement("canvas"); big.width = 1080; big.height = 1920; const bx = big.getContext("2d");
+  renderer.setSize(1080, 1920, false); renderer.render(scene, camera); bx.drawImage(gl, 0, 0);
+  renderer.setSize(GLW, GLH, false);
+  stillHud(hx); bx.drawImage(hud, 0, 0, 1080, 1920);
+  big.toBlob((b) => { showOut("img", b, `flowba-3d-${slug()}.png`); $("status").textContent = "Image créée en 1080 × 1920."; }, "image/png");
+});
+$("play").addEventListener("click", () => { if (!readDims()) return; mode = "anim"; recT = null; t0 = performance.now(); });
+$("rec").addEventListener("click", async () => {
+  if (!readDims()) return;
+  const types = ["video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+  const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { $("status").textContent = "Ce navigateur ne peut pas enregistrer de vidéo. Essayez Chrome ou Edge sur ordinateur."; return; }
+  busy(true, "Enregistrement de la vidéo (12 s)… gardez cet onglet ouvert.");
+  $("prog").hidden = false;
+  const stream = comp.captureStream(30); const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 }); const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r));
+  rec.start(250); mode = "anim";
+  const start = performance.now();
+  await new Promise((res) => {
+    function step() {
+      const t = (performance.now() - start) / 1000; recT = Math.min(t, TL);
+      setTimeline(recT); camAt(recT); hudAt(hx, recT, true); renderer.render(scene, camera); composite();
+      $("prog").firstElementChild.style.width = (recT / TL * 100).toFixed(1) + "%";
+      if (t < TL + 0.2) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+  rec.stop(); await done; recT = null; mode = "live"; camera.up.set(0, 1, 0); frameCamera();
+  const ext = type.includes("mp4") ? "mp4" : "webm";
+  showOut("vid", new Blob(chunks, { type: type.split(";")[0] }), `flowba-3d-${slug()}.${ext}`);
+  $("prog").hidden = true; busy(false, `Vidéo créée (${ext.toUpperCase()}, 720 × 1280, 12 s).`);
+});
+$("save").addEventListener("click", async () => {
+  if (!lastFile) return;
+  const dl = await (window.claude && window.claude.use ? window.claude.use("downloads") : null);
+  if (!dl) { // site web autonome : téléchargement direct
+    const a = document.createElement("a"); a.href = URL.createObjectURL(lastFile.blob); a.download = lastFile.filename;
+    document.body.appendChild(a); a.click(); a.remove(); $("status").textContent = "Fichier téléchargé."; return;
+  }
+  try { await dl.save({ filename: lastFile.filename, data: lastFile.blob }); $("status").textContent = "Fichier enregistré."; }
+  catch (e) { $("status").textContent = e && e.code === "declined" ? "Téléchargement annulé." : "Le téléchargement a échoué. Réessayez."; }
+});
+
+// ------------------------------------------------------------------ démarrage
+buildRooms();
+swatches("sw-wall", WALLS, "wall"); swatches("sw-main", MAINS, "main"); swatches("sw-acc", ACCS, "acc"); swatches("sw-floor", FLOORS, "floor", true);
+for (const id of ["w", "d", "h"]) $(id).addEventListener("change", () => rebuild(true));
+$("client").addEventListener("input", () => (state.client = $("client").value));
+$("company").addEventListener("input", () => (state.company = $("company").value));
+rebuild(true);
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(loop));
+window.__studio = { state, rebuild, setTimeline, camAt, hudAt, hx, renderer, scene, camera, stillHud, ROOMS, frameCamera, set mode(v) { mode = v; } };
+})();
+</script>
+
+</body>
+</html>
