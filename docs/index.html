@@ -118,6 +118,39 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .bom td.ph .lnk { background: none; border: 0; color: var(--muted); font: 600 12px var(--body); padding: 0; cursor: pointer; text-decoration: underline; }
 .bom .note { color: var(--muted); font-size: 13px; margin: 0; }
 .bom .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.hdr-r { display: flex; align-items: center; gap: 14px; }
+.logout { color: var(--muted); font-size: 14px; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.steps button { background: transparent; border: 0; border-bottom: 3px solid var(--line); color: var(--muted); padding: 6px 2px 10px; font: 600 13px var(--body); cursor: pointer; display: grid; justify-items: center; gap: 4px; }
+.steps button b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 14px; }
+.steps button.done b { background: var(--cyan); color: var(--bg); }
+.steps button[aria-current="step"] { color: var(--fg); border-bottom-color: var(--yellow); }
+.steps button[aria-current="step"] b { background: var(--yellow); color: var(--bg); }
+@media (max-width: 420px) { .steps button { font-size: 11px; } }
+.step { display: grid; gap: 14px; min-width: 0; }
+.step h2 { font-family: var(--display); font-weight: 400; font-size: clamp(20px, 3vw, 26px); margin: 0; text-wrap: balance; }
+.opt { font-family: var(--body); color: var(--muted); font-size: .7em; font-weight: 500; }
+.tip { color: var(--muted); font-size: 14px; margin: 0; }
+.rooms { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.rooms button { display: grid; justify-items: center; gap: 8px; padding: 18px 8px; font-size: 16px; }
+.rooms button svg { width: 44px; height: 44px; }
+.unitsw { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; width: max-content; }
+.unitsw button { background: transparent; color: var(--fg); border: 0; padding: 10px 18px; font: 600 14px var(--body); cursor: pointer; }
+.unitsw button[aria-pressed="true"] { background: var(--cyan); color: var(--bg); }
+.dims input { font-size: 22px; padding: 14px 40px 14px 12px; }
+.unit::after { content: none; }
+.unit .u { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.styles button { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; color: var(--fg); cursor: pointer; display: grid; gap: 8px; text-align: left; font: 600 14px var(--body); }
+.styles button[aria-pressed="true"] { border: 2px solid var(--cyan); }
+.styles .pal { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.styles .pal i { flex: 1; }
+.more { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+.more-in { display: grid; gap: 10px; margin-top: 12px; }
+.nav { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.nav .next { background: var(--yellow); color: var(--bg); margin-left: auto; min-width: 160px; font-size: 17px; }
+.btn.wide { width: 100%; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -125,79 +158,98 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
   <header>
     <div>
       <h1>Studio 3D <span>Flowba</span></h1>
-      <p class="sub">Entrez les mesures et les couleurs : la pièce se monte en 3D, prête en image ou en vidéo pour votre client.</p>
+      <p class="sub">Votre projet en 3D en 5 étapes simples : pièce, mesures, style, couleurs, résultat.</p>
     </div>
-    <div class="brand">flowba.io</div>
+    <div class="hdr-r"><a class="logout" id="logout" href="logout.php" hidden>Se déconnecter</a><div class="brand">flowba.io</div></div>
   </header>
 
   <div class="grid">
     <form class="panel" id="form" novalidate>
-      <fieldset>
-        <legend>Pièce</legend>
-        <div class="rooms" id="rooms"></div>
-      </fieldset>
+      <nav class="steps" id="steps" aria-label="Étapes">
+        <button type="button" data-go="1" aria-current="step"><b>1</b>Pièce</button>
+        <button type="button" data-go="2"><b>2</b>Mesures</button>
+        <button type="button" data-go="3"><b>3</b>Style</button>
+        <button type="button" data-go="4"><b>4</b>Couleurs</button>
+        <button type="button" data-go="5"><b>5</b>Résultat</button>
+      </nav>
 
-      <fieldset>
-        <legend>Photo d'inspiration</legend>
-        <p class="sub" style="margin:0">Chargez la photo d'une pièce que vous aimez : son style (couleurs, matériaux, luminaires, ambiance) est appliqué à vos mesures. Votre version reste gardée pour comparer.</p>
+      <section class="step" data-step="1">
+        <h2>Quelle pièce voulez-vous voir en 3D ?</h2>
+        <div class="rooms" id="rooms"></div>
+      </section>
+
+      <section class="step" data-step="2" hidden>
+        <h2>Quelles sont les mesures de la pièce ?</h2>
+        <div class="unitsw" role="group" aria-label="Unité">
+          <button type="button" id="u-pi" aria-pressed="true">Pieds</button>
+          <button type="button" id="u-m" aria-pressed="false">Mètres</button>
+        </div>
+        <div class="dims">
+          <label class="f">Largeur<div class="unit"><input id="w" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+          <label class="f">Longueur<div class="unit"><input id="d" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+          <label class="f">Hauteur du plafond<div class="unit"><input id="h" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+        </div>
+        <p class="tip">Mesurez d'un mur à l'autre. Une estimation suffit pour commencer.</p>
+        <p class="err" id="err" hidden></p>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <h2>Quel style vous plaît ?</h2>
+        <p class="tip">Choisissez un style, ou chargez la photo d'une pièce que vous aimez.</p>
+        <div class="styles" id="styles"></div>
         <div class="insp">
-          <label class="btn ghost insp-up" id="insp-lab">Charger une photo<input id="insp-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="btn ghost insp-up" id="insp-lab">Charger une photo que j'aime<input id="insp-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
           <img id="insp-img" alt="Photo d'inspiration" hidden>
         </div>
+        <p class="status" id="insp-status" role="status"></p>
         <div class="vers" id="vers" hidden>
           <button type="button" class="chip" id="v-mine" aria-pressed="false">Ma version</button>
-          <button type="button" class="chip" id="v-insp" aria-pressed="true">Version inspiration</button>
+          <button type="button" class="chip" id="v-insp" aria-pressed="true">Version de la photo</button>
         </div>
-        <p class="status" id="insp-status" role="status"></p>
         <ul class="insp-list" id="insp-list" hidden></ul>
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Mesures</legend>
-        <div class="dims">
-          <label class="f">Largeur<div class="unit"><input id="w" type="number" step="0.1" min="2" max="10" value="4.2" inputmode="decimal"></div></label>
-          <label class="f">Profondeur<div class="unit"><input id="d" type="number" step="0.1" min="2" max="10" value="3.4" inputmode="decimal"></div></label>
-          <label class="f">Hauteur<div class="unit"><input id="h" type="number" step="0.1" min="2.2" max="4" value="2.6" inputmode="decimal"></div></label>
-        </div>
-        <p class="err" id="err" hidden></p>
-      </fieldset>
-
-      <fieldset>
-        <legend>Couleurs et matériaux</legend>
-        <p class="sub" style="margin:0">Choisissez une couleur, ou chargez la photo d'un échantillon (bois, quartz, céramique…).</p>
+      <section class="step" data-step="4" hidden>
+        <h2>Ajustez les couleurs <span class="opt">(facultatif)</span></h2>
         <div class="row"><span>Murs</span><div class="sw" id="sw-wall"></div></div>
         <div class="row"><span id="lbl-main">Armoires</span><div class="sw" id="sw-main"></div></div>
         <div class="row"><span id="lbl-acc">Comptoir</span><div class="sw" id="sw-acc"></div></div>
         <div class="row"><span>Plancher</span><div class="sw" id="sw-floor"></div></div>
-        <div class="row"><span>Céramique murale</span><div class="sw" id="sw-tile"></div></div>
-      </fieldset>
+        <details class="more">
+          <summary>Plus d'options : céramique, luminaires, ambiance</summary>
+          <div class="more-in">
+            <div class="row"><span>Céramique murale</span><div class="sw" id="sw-tile"></div></div>
+            <div class="row"><span>Luminaires</span><div class="sw" id="sw-fix"></div></div>
+            <div class="row"><span>Ambiance</span><div class="sw" id="sw-mood"></div></div>
+          </div>
+        </details>
+        <p class="tip">Le bouton « Photo » applique la photo d'un vrai échantillon (bois, quartz, céramique).</p>
+      </section>
 
-      <fieldset>
-        <legend>Lumières</legend>
-        <div class="row"><span>Luminaires</span><div class="sw" id="sw-fix"></div></div>
-        <div class="row"><span>Ambiance</span><div class="sw" id="sw-mood"></div></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Textes de la vidéo</legend>
+      <section class="step" data-step="5" hidden>
+        <h2>Votre projet est prêt</h2>
         <div class="two">
-          <label class="f">Prénom du client<input id="client" type="text" maxlength="24" placeholder="Ex. : Julie"></label>
-          <label class="f">Votre entreprise<input id="company" type="text" maxlength="32" placeholder="Ex. : ABQ Construction"></label>
+          <label class="f">Prénom du client <span class="opt">(facultatif)</span><input id="client" type="text" maxlength="24" placeholder="Ex. : Julie"></label>
+          <label class="f">Votre entreprise <span class="opt">(facultatif)</span><input id="company" type="text" maxlength="32" placeholder="Ex. : ABQ Construction"></label>
         </div>
-      </fieldset>
+        <div class="actions">
+          <button class="btn img" type="button" id="shot">Créer l'image</button>
+          <button class="btn vid" type="button" id="rec">Créer la vidéo</button>
+          <button class="btn ghost" type="button" id="play">Voir l'animation</button>
+        </div>
+        <div class="prog" id="prog" hidden><i></i></div>
+        <p class="status" id="status" role="status"></p>
+        <div class="out" id="out" hidden>
+          <div class="bar"><strong id="out-title">Résultat</strong><button class="btn img" type="button" id="save">Télécharger</button></div>
+          <img id="out-img" alt="Rendu 3D de la pièce" hidden>
+          <video id="out-vid" controls playsinline hidden></video>
+        </div>
+        <button class="btn ghost wide" type="button" id="to-bom">Voir la liste de matériel et les prix</button>
+      </section>
 
-      <div class="actions">
-        <button class="btn ghost" type="button" id="play">Voir l'animation</button>
-        <button class="btn img" type="button" id="shot">Créer l'image</button>
-        <button class="btn vid" type="button" id="rec">Créer la vidéo</button>
-      </div>
-      <div class="prog" id="prog" hidden><i></i></div>
-      <p class="status" id="status" role="status"></p>
-
-      <div class="out" id="out" hidden>
-        <div class="bar"><strong id="out-title">Résultat</strong><button class="btn img" type="button" id="save">Télécharger</button></div>
-        <img id="out-img" alt="Rendu 3D de la pièce" hidden>
-        <video id="out-vid" controls playsinline hidden></video>
+      <div class="nav">
+        <button class="btn ghost" type="button" id="prev" hidden>← Précédent</button>
+        <button class="btn next" type="button" id="next">Suivant →</button>
       </div>
     </form>
 
@@ -210,7 +262,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
     </div>
   </div>
 
-  <section class="bom" aria-labelledby="bom-t">
+  <section class="bom" id="bom" aria-labelledby="bom-t" hidden>
     <h2 id="bom-t">Liste de matériel</h2>
     <div class="bom-in">
       <fieldset>
@@ -275,20 +327,29 @@ const MOODS = {
 const TILES = [["Blanc lustré", "#F7F7F5"], ["Gris pâle", "#D5D7D9"], ["Vert sauge", "#A9B8A0"], ["Bleu marine", "#2C3A55"], ["Terracotta", "#C7795A"]];
 const FLOORS = [["Chêne clair", "oak"], ["Noyer foncé", "walnut"], ["Béton", "concrete"], ["Céramique", "tile"]];
 
-const state = { room: "cuisine", w: 4.2, d: 3.4, h: 2.6, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", fixture: "cone", mood: "jour", tex: {}, prices: {}, tile: "#F7F7F5", photos: {}, client: "", company: "" };
+const state = { unit: "pi", room: "cuisine", w: 4.2, d: 3.4, h: 2.44, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", fixture: "cone", mood: "jour", tex: {}, prices: {}, tile: "#F7F7F5", photos: {}, client: "", company: "" };
 
 // ------------------------------------------------------------------ interface
+const SV = (d) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  cuisine: SV('<rect x="6" y="22" width="36" height="18" rx="2"/><path d="M6 30h36M18 22v18M30 22v18"/><rect x="8" y="6" width="14" height="10" rx="1.5"/><rect x="26" y="6" width="14" height="10" rx="1.5"/>'),
+  sdb: SV('<path d="M6 26h36v6a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z"/><path d="M12 26V12a4 4 0 0 1 8 0"/><path d="M14 40l-2 4M34 40l2 4"/>'),
+  chambre: SV('<path d="M6 36V14M42 36V26"/><path d="M6 26h36"/><path d="M6 36h36"/><rect x="10" y="18" width="10" height="8" rx="2"/>'),
+  salon: SV('<path d="M10 24v-6a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v6"/><rect x="6" y="24" width="36" height="10" rx="3"/><path d="M10 34v5M38 34v5"/>'),
+  bureau: SV('<path d="M6 22h36M10 22v18M38 22v18"/><rect x="16" y="8" width="16" height="10" rx="1.5"/><path d="M24 18v4"/>'),
+};
 function buildRooms() {
   const box = $("rooms");
   for (const [k, r] of Object.entries(ROOMS)) {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = r.label; b.dataset.k = k; b.setAttribute("aria-pressed", k === state.room);
+    b.type = "button"; b.dataset.k = k; b.setAttribute("aria-pressed", k === state.room);
+    b.innerHTML = ICONS[k]; b.append(r.label);
     b.addEventListener("click", () => {
       state.room = k;
       for (const o of box.children) o.setAttribute("aria-pressed", o.dataset.k === k);
-      $("w").value = r.w; $("d").value = r.d; readDims();
+      state.w = r.w; state.d = r.d; setDimInputs();
       $("lbl-main").textContent = r.main; $("lbl-acc").textContent = r.acc;
-      rebuild(true);
+      rebuild(true); goStep(2);
     });
     box.appendChild(b);
   }
@@ -325,17 +386,27 @@ function swatches(id, list, key, isFloor, upload) {
     });
   }
 }
+const FT = 0.3048;
+const toU = (m) => state.unit === "pi" ? Math.round(m / FT * 2) / 2 : Math.round(m * 10) / 10;
+const fromU = (v) => state.unit === "pi" ? v * FT : v;
+const rng = (a, b) => state.unit === "pi" ? `entre ${Math.ceil(a / FT)} et ${Math.floor(b / FT)} pi` : `entre ${String(a).replace(".", ",")} et ${b} m`;
+function setDimInputs() {
+  $("w").value = toU(state.w); $("d").value = toU(state.d); $("h").value = toU(state.h);
+  for (const u of document.querySelectorAll(".unit .u")) u.textContent = state.unit === "pi" ? "pi" : "m";
+  for (const id of ["w", "d", "h"]) $(id).step = state.unit === "pi" ? "0.5" : "0.1";
+  $("u-pi").setAttribute("aria-pressed", state.unit === "pi"); $("u-m").setAttribute("aria-pressed", state.unit === "m");
+}
 function readDims() {
-  const w = parseFloat($("w").value), d = parseFloat($("d").value), h = parseFloat($("h").value);
+  const w = fromU(parseFloat(String($("w").value).replace(",", "."))), d = fromU(parseFloat(String($("d").value).replace(",", "."))), h = fromU(parseFloat(String($("h").value).replace(",", ".")));
   const bad = [];
-  if (!(w >= 2 && w <= 10)) bad.push("la largeur (entre 2 et 10 m)");
-  if (!(d >= 2 && d <= 10)) bad.push("la profondeur (entre 2 et 10 m)");
-  if (!(h >= 2.2 && h <= 4)) bad.push("la hauteur (entre 2,2 et 4 m)");
+  if (!(w >= 2 && w <= 10)) bad.push("la largeur (" + rng(2, 10) + ")");
+  if (!(d >= 2 && d <= 10)) bad.push("la longueur (" + rng(2, 10) + ")");
+  if (!(h >= 2.2 && h <= 4)) bad.push("la hauteur (" + rng(2.2, 4) + ")");
   const e = $("err");
   if (bad.length) { e.textContent = "Vérifiez " + bad.join(", ") + "."; e.hidden = false; return false; }
   e.hidden = true; state.w = w; state.d = d; state.h = h; return true;
 }
-const fmt = (x) => x.toFixed(1).replace(".", ",") + " m";
+const fmt = (x) => state.unit === "pi" ? (x / FT).toFixed(1).replace(".", ",").replace(",0", "") + " pi" : x.toFixed(1).replace(".", ",") + " m";
 
 // ------------------------------------------------------------------ 3D
 const GLW = 720, GLH = 1280;
@@ -1083,9 +1154,26 @@ function localStyle(img) {
   const warmth = info.reduce((a, i) => a + ((i.h < 0.15 || i.h > 0.95) ? i.n * i.s : 0), 0) / info.reduce((a, i) => a + i.n, 0);
   return { wall: wall.hex, main: main.hex, acc: acc.hex, tile: byL[1] ? byL[1].hex : wall.hex, floor, fixture: state.fixture, mood: lum < 0.3 ? "soiree" : warmth > 0.25 ? "chaleureuse" : "jour", style: "Couleurs relevées automatiquement sur la photo", products: [] };
 }
+// Analyse détaillée : dans Claude (capacité intégrée) ou, sur le site autonome, via le fichier PHP du serveur
+const AI_ENDPOINT = "api/analyse.php";
+async function shrinkImage(file, max = 1568) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), "image/jpeg", 0.85));
+}
+async function serverStyle(file) {
+  if (window.claude) return null;
+  const small = await shrinkImage(file).catch(() => file);
+  const fd = new FormData(); fd.append("image", small, "photo.jpg"); fd.append("room", ROOMS[state.room].label);
+  const r = await fetch(AI_ENDPOINT, { method: "POST", body: fd });
+  if (!r.ok) return null;
+  const j = await r.json(); return j && typeof j === "object" && !j.error ? j : null;
+}
 async function claudeStyle(file) {
   const sample = window.claude && window.claude.use ? await window.claude.use("sample") : null;
-  if (!sample) return null;
+  if (!sample) return serverStyle(file).catch(() => null);
   const lim = await sample.limits().catch(() => null);
   if (!lim || !lim.images) return null;
   const prompt = `Tu es designer d'intérieur au Québec. La photo jointe montre une pièce que le client aime. Le client veut reproduire ce style dans sa propre pièce (${ROOMS[state.room].label.toLowerCase()}).
@@ -1103,9 +1191,9 @@ $("insp-file").addEventListener("change", async () => {
   img.onload = async () => {
     $("insp-img").src = url; $("insp-img").hidden = false;
     if (!versions.mine) versions.mine = snap();
-    st.textContent = "Analyse du style de la photo…"; $("insp-lab").setAttribute("aria-busy", "true");
+    st.textContent = "Analyse de la photo en cours… (quelques secondes)"; $("insp-lab").setAttribute("aria-busy", "true");
     let res = null, by = "Claude";
-    try { res = await claudeStyle(f); } catch (e) { res = null; if (e && e.code === "not_granted") st.textContent = "Analyse par Claude refusée : analyse des couleurs seulement."; }
+    try { res = await claudeStyle(f); } catch (e) { res = null; }
     if (!res) { res = localStyle(img); by = "auto"; }
     const cur = snap(), next = { tex: {} };
     next.wall = isHex(res.wall) ? res.wall : cur.wall; next.main = isHex(res.main) ? res.main : cur.main; next.acc = isHex(res.acc) ? res.acc : cur.acc; next.tile = isHex(res.tile) ? res.tile : cur.tile;
@@ -1119,7 +1207,8 @@ $("insp-file").addEventListener("change", async () => {
     const head = document.createElement("li"); head.textContent = typeof res.style === "string" ? res.style.slice(0, 200) : ""; if (head.textContent) list.appendChild(head);
     for (const p of versions.products) { if (!p || typeof p.article !== "string") continue; const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = p.article.slice(0, 60); li.append(b, " : " + String(p.description || "").slice(0, 160)); list.appendChild(li); }
     list.hidden = !list.children.length;
-    st.textContent = by === "Claude" ? "Style appliqué à vos mesures. Produits repérés ci-dessous." : "Style appliqué (couleurs relevées automatiquement). Ajustez les matériaux au besoin.";
+    st.textContent = by === "Claude" ? "Le style de la photo est appliqué à vos mesures. Produits repérés ci-dessous." : "Les couleurs de la photo sont appliquées. Vous pouvez les ajuster à l'étape 4.";
+    for (const b of $("styles").children) b.setAttribute("aria-pressed", "false");
     $("insp-lab").removeAttribute("aria-busy");
   };
   img.onerror = () => { st.textContent = "Impossible de lire cette image."; };
@@ -1128,8 +1217,54 @@ $("insp-file").addEventListener("change", async () => {
 $("v-mine").addEventListener("click", () => { if (!versions.mine) return; versions.insp = versions.insp && $("v-insp").getAttribute("aria-pressed") === "true" ? snap() : versions.insp; applySnap(versions.mine); $("v-mine").setAttribute("aria-pressed", "true"); $("v-insp").setAttribute("aria-pressed", "false"); });
 $("v-insp").addEventListener("click", () => { if (!versions.insp) return; if ($("v-mine").getAttribute("aria-pressed") === "true") versions.mine = snap(); applySnap(versions.insp); $("v-insp").setAttribute("aria-pressed", "true"); $("v-mine").setAttribute("aria-pressed", "false"); });
 
+// ------------------------------------------------------------------ styles prêts à l'emploi
+const STYLES = [
+  ["Moderne blanc", { wall: "#EFEBE4", main: "#F4F2EE", acc: "#F5F4F0", tile: "#F7F7F5", floor: "oak", fixture: "cone", mood: "jour" }],
+  ["Scandinave bois", { wall: "#EFEBE4", main: "#B98A5E", acc: "#F5F4F0", tile: "#F7F7F5", floor: "oak", fixture: "globe", mood: "jour" }],
+  ["Vert sauge", { wall: "#EFEBE4", main: "#8FA58C", acc: "#C49A6C", tile: "#F7F7F5", floor: "oak", fixture: "laiton", mood: "chaleureuse" }],
+  ["Chic marine", { wall: "#D9DCDF", main: "#26344F", acc: "#F5F4F0", tile: "#D5D7D9", floor: "walnut", fixture: "laiton", mood: "chaleureuse" }],
+  ["Industriel", { wall: "#D9DCDF", main: "#22252A", acc: "#C49A6C", tile: "#D5D7D9", floor: "concrete", fixture: "cone", mood: "jour" }],
+];
+function buildStyles() {
+  const box = $("styles");
+  for (const [name, st] of STYLES) {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    const pal = document.createElement("span"); pal.className = "pal";
+    for (const c of [st.wall, st.main, st.acc, st.floor === "walnut" ? "#6E4A32" : st.floor === "concrete" ? "#B9BBBC" : "#C49A6C"]) { const i = document.createElement("i"); i.style.background = c; pal.appendChild(i); }
+    b.append(pal, name);
+    b.addEventListener("click", () => {
+      for (const o of box.children) o.setAttribute("aria-pressed", o === b);
+      applySnap(Object.assign({ tex: {} }, st));
+    });
+    box.appendChild(b);
+  }
+}
+// ------------------------------------------------------------------ étapes
+let step = 1;
+function goStep(n) {
+  if (n > 2 && !readDims()) n = 2;
+  step = Math.max(1, Math.min(5, n));
+  for (const sec of document.querySelectorAll(".step")) sec.hidden = +sec.dataset.step !== step;
+  for (const b of document.querySelectorAll("#steps button")) { const k = +b.dataset.go; if (k === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("done", k < step); }
+  $("prev").hidden = step === 1; $("next").hidden = step === 5;
+  $("next").textContent = step === 4 ? "Voir le résultat →" : "Suivant →";
+  $("bom").hidden = step !== 5;
+  if (step >= 2) rebuild(false);
+  const f = $("form"); if (f.getBoundingClientRect().top < 0) f.scrollIntoView({ block: "start" });
+}
+$("steps").addEventListener("click", (e) => { const b = e.target.closest("button[data-go]"); if (b) goStep(+b.dataset.go); });
+$("prev").addEventListener("click", () => goStep(step - 1));
+$("next").addEventListener("click", () => goStep(step + 1));
+$("to-bom").addEventListener("click", () => $("bom").scrollIntoView({ behavior: "smooth", block: "start" }));
+$("u-pi").addEventListener("click", () => { readDims(); state.unit = "pi"; setDimInputs(); renderBom(); });
+$("u-m").addEventListener("click", () => { readDims(); state.unit = "m"; setDimInputs(); renderBom(); });
+
 // ------------------------------------------------------------------ démarrage
-buildRooms();
+buildRooms(); buildStyles(); setDimInputs();
+// site protégé par code : le serveur indique l'entreprise du client connecté
+if (window.FLOWBA_CLIENT && typeof window.FLOWBA_CLIENT.company === "string") {
+  state.company = window.FLOWBA_CLIENT.company.slice(0, 32); $("company").value = state.company; $("logout").hidden = false;
+}
 swatches("sw-wall", WALLS, "wall"); swatches("sw-main", MAINS, "main", false, true); swatches("sw-acc", ACCS, "acc", false, true); swatches("sw-floor", FLOORS, "floor", true, true);
 swatches("sw-tile", TILES, "tile", false, true);
 swatches("sw-fix", FIXTURES, "fixture", true); swatches("sw-mood", MOODS_L, "mood", true);

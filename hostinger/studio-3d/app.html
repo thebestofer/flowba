@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Studio 3D Flowba : entrez les mesures et les couleurs, obtenez votre pièce meublée en 3D, en image et en vidéo.">
+<style>*,*::before,*::after{box-sizing:border-box}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Studio 3D Flowba</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Mise en page : atelier sombre, panneau de réglages à gauche, scène 9:16 à droite (empilés sur cellulaire) */
+:root {
+  --bg: #0B1220;          /* marine Flowba */
+  --panel: #111A2C;
+  --line: #24314A;
+  --fg: #E8EEF7;
+  --muted: #93A1B8;
+  --cyan: #22D3EE;        /* accent Flowba */
+  --yellow: #FFD400;
+  --red: #EB232D;
+  --display: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 4vw, 36px); margin: 0; letter-spacing: .5px; text-wrap: balance; }
+h1 span { color: var(--cyan); }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.brand { font-family: var(--display); color: var(--bg); background: var(--yellow); padding: 6px 14px; border-radius: 999px; font-size: 15px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 18px; min-width: 0; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+legend { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin-bottom: 8px; padding: 0; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.rooms button { background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font: 600 14px var(--body); cursor: pointer; }
+.rooms button[aria-pressed="true"] { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+.dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+input[type=number], input[type=text] { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.unit { position: relative; }
+.unit input { padding-right: 30px; }
+.unit::after { content: "m"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+.err { color: #FF8A8F; font-size: 13px; margin: 0; }
+.row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (max-width: 420px) { .row { grid-template-columns: minmax(0, 1fr); } }
+.row > span { font-size: 13px; color: var(--muted); }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sw button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.sw button[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--bg) inset; }
+.sw .chip { width: auto; height: 32px; border-radius: 8px; padding: 0 10px; color: var(--fg); background: var(--bg); font: 600 13px var(--body); }
+.sw .up { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px dashed var(--muted); color: var(--fg); font: 600 13px var(--body); cursor: pointer; }
+.sw .up.on { border: 2px solid var(--cyan); color: var(--cyan); }
+.sw .up input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sw .up:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.sw input[type=color] { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 2px; cursor: pointer; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .actions { grid-template-columns: minmax(0, 1fr); } }
+.btn { border: 0; border-radius: 10px; padding: 13px 10px; font: 700 15px var(--body); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn.img { background: var(--cyan); color: var(--bg); }
+.btn.vid { background: var(--yellow); color: var(--bg); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
+.stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 10px; min-width: 0; }
+.frame { position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+.frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: none; }
+.hint { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+.out { display: grid; gap: 10px; }
+.out img, .out video { width: 100%; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+.out .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.prog { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--yellow); }
+.insp { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.insp-up { position: relative; display: inline-flex; align-items: center; }
+.insp-up input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.insp-up:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.insp img { width: 120px; height: 80px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.vers { display: flex; gap: 8px; flex-wrap: wrap; }
+.vers .chip { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 600 13px var(--body); cursor: pointer; }
+.vers .chip[aria-pressed="true"] { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+.insp-list { margin: 0; padding-left: 18px; color: var(--fg); font-size: 13px; display: grid; gap: 4px; }
+.insp-list b { color: var(--cyan); font-weight: 600; }
+.bom { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 24px; display: grid; gap: 16px; min-width: 0; }
+.bom h2 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 0; }
+.bom-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .bom-in { grid-template-columns: minmax(0, 1fr); } }
+.fmt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.fmt input { padding: 8px; font-size: 15px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font: 600 12px var(--body); cursor: pointer; }
+.tbl { overflow-x: auto; }
+.bom table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+.bom th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
+.bom td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.bom td.q { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--yellow); white-space: nowrap; }
+.bom tr.cat td { color: var(--cyan); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; padding-top: 16px; }
+.bom td.ph { width: 120px; }
+.bom td.pr input { width: 96px; padding: 6px 8px; font-size: 14px; text-align: right; }
+.bom td.pr small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.bom td.tt { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.bom tfoot td { border: 0; padding: 6px 8px; font-variant-numeric: tabular-nums; }
+.bom tfoot tr.grand td { font-weight: 800; font-size: 17px; color: var(--yellow); border-top: 2px solid var(--line); padding-top: 10px; }
+.bom table { min-width: 860px; }
+.bom td.ph img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; margin-bottom: 4px; }
+.bom td.ph label input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.bom td.ph .lnk { background: none; border: 0; color: var(--muted); font: 600 12px var(--body); padding: 0; cursor: pointer; text-decoration: underline; }
+.bom .note { color: var(--muted); font-size: 13px; margin: 0; }
+.bom .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.hdr-r { display: flex; align-items: center; gap: 14px; }
+.logout { color: var(--muted); font-size: 14px; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.steps button { background: transparent; border: 0; border-bottom: 3px solid var(--line); color: var(--muted); padding: 6px 2px 10px; font: 600 13px var(--body); cursor: pointer; display: grid; justify-items: center; gap: 4px; }
+.steps button b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 14px; }
+.steps button.done b { background: var(--cyan); color: var(--bg); }
+.steps button[aria-current="step"] { color: var(--fg); border-bottom-color: var(--yellow); }
+.steps button[aria-current="step"] b { background: var(--yellow); color: var(--bg); }
+@media (max-width: 420px) { .steps button { font-size: 11px; } }
+.step { display: grid; gap: 14px; min-width: 0; }
+.step h2 { font-family: var(--display); font-weight: 400; font-size: clamp(20px, 3vw, 26px); margin: 0; text-wrap: balance; }
+.opt { font-family: var(--body); color: var(--muted); font-size: .7em; font-weight: 500; }
+.tip { color: var(--muted); font-size: 14px; margin: 0; }
+.rooms { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.rooms button { display: grid; justify-items: center; gap: 8px; padding: 18px 8px; font-size: 16px; }
+.rooms button svg { width: 44px; height: 44px; }
+.unitsw { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; width: max-content; }
+.unitsw button { background: transparent; color: var(--fg); border: 0; padding: 10px 18px; font: 600 14px var(--body); cursor: pointer; }
+.unitsw button[aria-pressed="true"] { background: var(--cyan); color: var(--bg); }
+.dims input { font-size: 22px; padding: 14px 40px 14px 12px; }
+.unit::after { content: none; }
+.unit .u { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.styles button { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; color: var(--fg); cursor: pointer; display: grid; gap: 8px; text-align: left; font: 600 14px var(--body); }
+.styles button[aria-pressed="true"] { border: 2px solid var(--cyan); }
+.styles .pal { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.styles .pal i { flex: 1; }
+.more { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+.more-in { display: grid; gap: 10px; margin-top: 12px; }
+.nav { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.nav .next { background: var(--yellow); color: var(--bg); margin-left: auto; min-width: 160px; font-size: 17px; }
+.btn.wide { width: 100%; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Studio 3D <span>Flowba</span></h1>
+      <p class="sub">Votre projet en 3D en 5 étapes simples : pièce, mesures, style, couleurs, résultat.</p>
+    </div>
+    <div class="hdr-r"><a class="logout" id="logout" href="logout.php" hidden>Se déconnecter</a><div class="brand">flowba.io</div></div>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="form" novalidate>
+      <nav class="steps" id="steps" aria-label="Étapes">
+        <button type="button" data-go="1" aria-current="step"><b>1</b>Pièce</button>
+        <button type="button" data-go="2"><b>2</b>Mesures</button>
+        <button type="button" data-go="3"><b>3</b>Style</button>
+        <button type="button" data-go="4"><b>4</b>Couleurs</button>
+        <button type="button" data-go="5"><b>5</b>Résultat</button>
+      </nav>
+
+      <section class="step" data-step="1">
+        <h2>Quelle pièce voulez-vous voir en 3D ?</h2>
+        <div class="rooms" id="rooms"></div>
+      </section>
+
+      <section class="step" data-step="2" hidden>
+        <h2>Quelles sont les mesures de la pièce ?</h2>
+        <div class="unitsw" role="group" aria-label="Unité">
+          <button type="button" id="u-pi" aria-pressed="true">Pieds</button>
+          <button type="button" id="u-m" aria-pressed="false">Mètres</button>
+        </div>
+        <div class="dims">
+          <label class="f">Largeur<div class="unit"><input id="w" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+          <label class="f">Longueur<div class="unit"><input id="d" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+          <label class="f">Hauteur du plafond<div class="unit"><input id="h" type="number" step="0.5" inputmode="decimal"><span class="u">pi</span></div></label>
+        </div>
+        <p class="tip">Mesurez d'un mur à l'autre. Une estimation suffit pour commencer.</p>
+        <p class="err" id="err" hidden></p>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <h2>Quel style vous plaît ?</h2>
+        <p class="tip">Choisissez un style, ou chargez la photo d'une pièce que vous aimez.</p>
+        <div class="styles" id="styles"></div>
+        <div class="insp">
+          <label class="btn ghost insp-up" id="insp-lab">Charger une photo que j'aime<input id="insp-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <img id="insp-img" alt="Photo d'inspiration" hidden>
+        </div>
+        <p class="status" id="insp-status" role="status"></p>
+        <div class="vers" id="vers" hidden>
+          <button type="button" class="chip" id="v-mine" aria-pressed="false">Ma version</button>
+          <button type="button" class="chip" id="v-insp" aria-pressed="true">Version de la photo</button>
+        </div>
+        <ul class="insp-list" id="insp-list" hidden></ul>
+      </section>
+
+      <section class="step" data-step="4" hidden>
+        <h2>Ajustez les couleurs <span class="opt">(facultatif)</span></h2>
+        <div class="row"><span>Murs</span><div class="sw" id="sw-wall"></div></div>
+        <div class="row"><span id="lbl-main">Armoires</span><div class="sw" id="sw-main"></div></div>
+        <div class="row"><span id="lbl-acc">Comptoir</span><div class="sw" id="sw-acc"></div></div>
+        <div class="row"><span>Plancher</span><div class="sw" id="sw-floor"></div></div>
+        <details class="more">
+          <summary>Plus d'options : céramique, luminaires, ambiance</summary>
+          <div class="more-in">
+            <div class="row"><span>Céramique murale</span><div class="sw" id="sw-tile"></div></div>
+            <div class="row"><span>Luminaires</span><div class="sw" id="sw-fix"></div></div>
+            <div class="row"><span>Ambiance</span><div class="sw" id="sw-mood"></div></div>
+          </div>
+        </details>
+        <p class="tip">Le bouton « Photo » applique la photo d'un vrai échantillon (bois, quartz, céramique).</p>
+      </section>
+
+      <section class="step" data-step="5" hidden>
+        <h2>Votre projet est prêt</h2>
+        <div class="two">
+          <label class="f">Prénom du client <span class="opt">(facultatif)</span><input id="client" type="text" maxlength="24" placeholder="Ex. : Julie"></label>
+          <label class="f">Votre entreprise <span class="opt">(facultatif)</span><input id="company" type="text" maxlength="32" placeholder="Ex. : ABQ Construction"></label>
+        </div>
+        <div class="actions">
+          <button class="btn img" type="button" id="shot">Créer l'image</button>
+          <button class="btn vid" type="button" id="rec">Créer la vidéo</button>
+          <button class="btn ghost" type="button" id="play">Voir l'animation</button>
+        </div>
+        <div class="prog" id="prog" hidden><i></i></div>
+        <p class="status" id="status" role="status"></p>
+        <div class="out" id="out" hidden>
+          <div class="bar"><strong id="out-title">Résultat</strong><button class="btn img" type="button" id="save">Télécharger</button></div>
+          <img id="out-img" alt="Rendu 3D de la pièce" hidden>
+          <video id="out-vid" controls playsinline hidden></video>
+        </div>
+        <button class="btn ghost wide" type="button" id="to-bom">Voir la liste de matériel et les prix</button>
+      </section>
+
+      <div class="nav">
+        <button class="btn ghost" type="button" id="prev" hidden>← Précédent</button>
+        <button class="btn next" type="button" id="next">Suivant →</button>
+      </div>
+    </form>
+
+    <div class="stage">
+      <div class="frame" id="frame">
+        <canvas id="gl"></canvas>
+        <canvas id="hud"></canvas>
+      </div>
+      <p class="hint">Glissez pour tourner autour de la pièce · pincez ou roulette pour zoomer</p>
+    </div>
+  </div>
+
+  <section class="bom" id="bom" aria-labelledby="bom-t" hidden>
+    <h2 id="bom-t">Liste de matériel</h2>
+    <div class="bom-in">
+      <fieldset>
+        <legend>Plancher : format d'un morceau</legend>
+        <div class="presets" id="fl-pre"></div>
+        <div class="fmt">
+          <label class="f">Largeur (cm)<input id="fl-a" type="number" min="1" step="0.5" value="19"></label>
+          <label class="f">Longueur (cm)<input id="fl-b" type="number" min="1" step="0.5" value="122"></label>
+          <label class="f">Perte (%)<input id="fl-w" type="number" min="0" max="40" step="1" value="10"></label>
+          <label class="f">Morceaux / boîte<input id="fl-box" type="number" min="0" step="1" value="8"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend id="wt-legend">Céramique murale : format d'un morceau</legend>
+        <div class="presets" id="wt-pre"></div>
+        <div class="fmt">
+          <label class="f">Largeur (cm)<input id="wt-a" type="number" min="1" step="0.5" value="7.5"></label>
+          <label class="f">Longueur (cm)<input id="wt-b" type="number" min="1" step="0.5" value="15"></label>
+          <label class="f">Perte (%)<input id="wt-w" type="number" min="0" max="40" step="1" value="10"></label>
+          <label class="f">Morceaux / boîte<input id="wt-box" type="number" min="0" step="1" value="44"></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Article</th><th>Quantité</th><th>Détail</th><th>Prix unitaire</th><th>Total</th><th>Photo du produit</th></tr></thead>
+      <tbody id="bom-body"></tbody>
+      <tfoot id="bom-foot"></tfoot>
+    </table></div>
+    <div class="foot">
+      <p class="note">Ajoutez la photo de chaque produit choisi (luminaire, miroir, douche, toilette…) : elle apparaît sur la fiche du projet. Les prix sont des prix de détail indicatifs au Québec (avant installation) : remplacez-les par ceux de vos fournisseurs. Estimation pour préparer la soumission, calculée à partir du modèle 3D. Validez les mesures sur place avant de commander.</p>
+      <div class="presets"><button class="btn vid" type="button" id="bom-sheet">Créer la fiche du projet (image)</button>
+      <button class="btn img" type="button" id="bom-csv">Télécharger la liste (CSV)</button></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------------ données
+const ROOMS = {
+  cuisine:  { label: "Cuisine",        main: "Armoires",  acc: "Comptoir", w: 4.2, d: 3.4 },
+  sdb:      { label: "Salle de bain",  main: "Vanité",    acc: "Accents",  w: 2.8, d: 2.4 },
+  chambre:  { label: "Chambre",        main: "Meubles",   acc: "Literie",  w: 3.8, d: 3.6 },
+  salon:    { label: "Salon",          main: "Canapé",    acc: "Coussins", w: 4.8, d: 4.0 },
+  bureau:   { label: "Bureau",         main: "Meubles",   acc: "Accents",  w: 3.0, d: 2.8 },
+};
+const WALLS = [["Blanc chaud", "#EFEBE4"], ["Gris perle", "#D9DCDF"], ["Greige", "#D6CCBE"], ["Bleu brume", "#C9D6E0"], ["Vert sauge", "#C7D1BF"], ["Terracotta", "#D9A58A"]];
+const MAINS = [["Blanc", "#F4F2EE"], ["Vert sauge", "#8FA58C"], ["Bleu marine", "#26344F"], ["Gris ardoise", "#5B6470"], ["Noyer", "#7A5236"], ["Noir mat", "#22252A"]];
+const ACCS  = [["Quartz blanc", "#F5F4F0"], ["Marbre gris", "#C9CACB"], ["Bois chêne", "#C49A6C"], ["Noir", "#1C1D20"], ["Laiton", "#C8A44D"], ["Corail", "#E4572E"]];
+const FIXTURES = [["Cône noir", "cone"], ["Globe blanc", "globe"], ["Cylindre laiton", "laiton"], ["Aucun", "aucun"]];
+const MOODS_L = [["Lumière du jour", "jour"], ["Chaleureuse", "chaleureuse"], ["Soirée", "soiree"]];
+const MOODS = {
+  jour:        { bg: "#E9EDF2", hemi: 0.42, sun: 0.8,  sunC: "#FFF1DC", fill: 0.45, lamp: 1.2, glass: "#CFE6FF", gI: 0.9,  pts: 0,   exp: 0.95 },
+  chaleureuse: { bg: "#EFE4D6", hemi: 0.3,  sun: 0.5,  sunC: "#FFD2A1", fill: 0.75, lamp: 2.4, glass: "#F6D9B5", gI: 0.6,  pts: 0.55, exp: 1.0 },
+  soiree:      { bg: "#141B2A", hemi: 0.1,  sun: 0.06, sunC: "#9DB4FF", fill: 0.35, lamp: 4.0, glass: "#22304F", gI: 0.5,  pts: 1.2, exp: 1.15 },
+};
+const TILES = [["Blanc lustré", "#F7F7F5"], ["Gris pâle", "#D5D7D9"], ["Vert sauge", "#A9B8A0"], ["Bleu marine", "#2C3A55"], ["Terracotta", "#C7795A"]];
+const FLOORS = [["Chêne clair", "oak"], ["Noyer foncé", "walnut"], ["Béton", "concrete"], ["Céramique", "tile"]];
+
+const state = { unit: "pi", room: "cuisine", w: 4.2, d: 3.4, h: 2.44, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", fixture: "cone", mood: "jour", tex: {}, prices: {}, tile: "#F7F7F5", photos: {}, client: "", company: "" };
+
+// ------------------------------------------------------------------ interface
+const SV = (d) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  cuisine: SV('<rect x="6" y="22" width="36" height="18" rx="2"/><path d="M6 30h36M18 22v18M30 22v18"/><rect x="8" y="6" width="14" height="10" rx="1.5"/><rect x="26" y="6" width="14" height="10" rx="1.5"/>'),
+  sdb: SV('<path d="M6 26h36v6a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z"/><path d="M12 26V12a4 4 0 0 1 8 0"/><path d="M14 40l-2 4M34 40l2 4"/>'),
+  chambre: SV('<path d="M6 36V14M42 36V26"/><path d="M6 26h36"/><path d="M6 36h36"/><rect x="10" y="18" width="10" height="8" rx="2"/>'),
+  salon: SV('<path d="M10 24v-6a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v6"/><rect x="6" y="24" width="36" height="10" rx="3"/><path d="M10 34v5M38 34v5"/>'),
+  bureau: SV('<path d="M6 22h36M10 22v18M38 22v18"/><rect x="16" y="8" width="16" height="10" rx="1.5"/><path d="M24 18v4"/>'),
+};
+function buildRooms() {
+  const box = $("rooms");
+  for (const [k, r] of Object.entries(ROOMS)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.k = k; b.setAttribute("aria-pressed", k === state.room);
+    b.innerHTML = ICONS[k]; b.append(r.label);
+    b.addEventListener("click", () => {
+      state.room = k;
+      for (const o of box.children) o.setAttribute("aria-pressed", o.dataset.k === k);
+      state.w = r.w; state.d = r.d; setDimInputs();
+      $("lbl-main").textContent = r.main; $("lbl-acc").textContent = r.acc;
+      rebuild(true); goStep(2);
+    });
+    box.appendChild(b);
+  }
+}
+function swatches(id, list, key, isFloor, upload) {
+  const box = $(id);
+  let up = null;
+  const set = (v) => { state[key] = v; delete state.tex[key]; if (up) up.classList.remove("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", o.dataset.v === v); rebuild(false); };
+  for (const [name, v] of list) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.v = v; b.title = name; b.setAttribute("aria-label", name);
+    b.setAttribute("aria-pressed", state[key] === v);
+    if (isFloor) { b.className = "chip"; b.textContent = name; } else b.style.background = v;
+    b.addEventListener("click", () => set(v));
+    box.appendChild(b);
+  }
+  if (!isFloor) {
+    const c = document.createElement("input");
+    c.type = "color"; c.id = id + "-custom"; c.value = state[key]; c.title = "Couleur sur mesure"; c.setAttribute("aria-label", "Couleur sur mesure");
+    c.addEventListener("input", () => { state[key] = c.value; delete state.tex[key]; if (up) up.classList.remove("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); rebuild(false); });
+    box.appendChild(c);
+  }
+  if (upload) {
+    up = document.createElement("label"); up.className = "up"; up.title = "Charger la photo d'un échantillon";
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = id + "-photo";
+    up.append("Photo", inp); box.appendChild(up);
+    inp.addEventListener("change", () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (!f.type.startsWith("image/")) { $("status").textContent = "Ce fichier n'est pas une image. Choisissez une photo JPG ou PNG."; return; }
+      const img = new Image();
+      img.onload = () => { state.tex[key] = img; up.classList.add("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); $("status").textContent = "Photo appliquée : " + f.name; rebuild(false); };
+      img.onerror = () => { $("status").textContent = "Impossible de lire cette image. Essayez un JPG ou un PNG."; };
+      img.src = URL.createObjectURL(f); inp.value = "";
+    });
+  }
+}
+const FT = 0.3048;
+const toU = (m) => state.unit === "pi" ? Math.round(m / FT * 2) / 2 : Math.round(m * 10) / 10;
+const fromU = (v) => state.unit === "pi" ? v * FT : v;
+const rng = (a, b) => state.unit === "pi" ? `entre ${Math.ceil(a / FT)} et ${Math.floor(b / FT)} pi` : `entre ${String(a).replace(".", ",")} et ${b} m`;
+function setDimInputs() {
+  $("w").value = toU(state.w); $("d").value = toU(state.d); $("h").value = toU(state.h);
+  for (const u of document.querySelectorAll(".unit .u")) u.textContent = state.unit === "pi" ? "pi" : "m";
+  for (const id of ["w", "d", "h"]) $(id).step = state.unit === "pi" ? "0.5" : "0.1";
+  $("u-pi").setAttribute("aria-pressed", state.unit === "pi"); $("u-m").setAttribute("aria-pressed", state.unit === "m");
+}
+function readDims() {
+  const w = fromU(parseFloat(String($("w").value).replace(",", "."))), d = fromU(parseFloat(String($("d").value).replace(",", "."))), h = fromU(parseFloat(String($("h").value).replace(",", ".")));
+  const bad = [];
+  if (!(w >= 2 && w <= 10)) bad.push("la largeur (" + rng(2, 10) + ")");
+  if (!(d >= 2 && d <= 10)) bad.push("la longueur (" + rng(2, 10) + ")");
+  if (!(h >= 2.2 && h <= 4)) bad.push("la hauteur (" + rng(2.2, 4) + ")");
+  const e = $("err");
+  if (bad.length) { e.textContent = "Vérifiez " + bad.join(", ") + "."; e.hidden = false; return false; }
+  e.hidden = true; state.w = w; state.d = d; state.h = h; return true;
+}
+const fmt = (x) => state.unit === "pi" ? (x / FT).toFixed(1).replace(".", ",").replace(",0", "") + " pi" : x.toFixed(1).replace(".", ",") + " m";
+
+// ------------------------------------------------------------------ 3D
+const GLW = 720, GLH = 1280;
+const gl = $("gl"), hud = $("hud");
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(GLW, GLH, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+hud.width = GLW; hud.height = GLH;
+const hx = hud.getContext("2d");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#E9EDF2");
+const camera = new THREE.PerspectiveCamera(58, GLW / GLH, 0.05, 200);
+const controls = new THREE.OrbitControls(camera, hud);
+hud.style.pointerEvents = "auto";
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 1.5; controls.maxDistance = 25;
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb9a894, 0.42); scene.add(hemi);
+let spots = [];   // positions des ampoules (luminaires, lampes)
+let Q = null;     // quantités relevées pendant la construction (liste de matériel)
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.8);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+const fill = new THREE.PointLight(0xffe6c7, 0.45, 0, 2); scene.add(fill);
+
+let room = new THREE.Group(); scene.add(room);
+let pops = [];         // groupes qui « poussent » pendant l'animation
+let walls = null;
+
+const C = (hex) => new THREE.Color(hex).convertSRGBToLinear();
+function std(hex, rough = 0.6, metal = 0, extra = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: C(hex), roughness: rough, metalness: metal }, extra)); }
+function shade(hex, k) { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return "#" + c.getHexString(); }
+
+function floorTexture(kind) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 512; const x = cv.getContext("2d");
+  if (kind === "tile") {
+    x.fillStyle = "#EDEDEA"; x.fillRect(0, 0, 512, 512); x.strokeStyle = "#C9C7C1"; x.lineWidth = 4;
+    for (let i = 0; i <= 512; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
+  } else if (kind === "concrete") {
+    x.fillStyle = "#B9BBBC"; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { const v = 150 + Math.random() * 70 | 0; x.fillStyle = `rgba(${v},${v},${v},.25)`; x.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); }
+  } else {
+    const base = kind === "walnut" ? [104, 70, 46] : [196, 152, 106];
+    const rows = 8, rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      let off = (r % 2) * 170 + (r * 97) % 120;
+      for (let p = -1; p < 3; p++) {
+        const v = (Math.random() - .5) * 26;
+        x.fillStyle = `rgb(${base[0] + v | 0},${base[1] + v * .8 | 0},${base[2] + v * .6 | 0})`;
+        x.fillRect(off + p * 256, r * rh, 256, rh);
+        for (let g = 0; g < 14; g++) { x.strokeStyle = `rgba(60,35,20,${Math.random() * .08})`; x.beginPath(); const yy = r * rh + Math.random() * rh; x.moveTo(off + p * 256, yy); x.bezierCurveTo(off + p * 256 + 80, yy + 3, off + p * 256 + 170, yy - 3, off + p * 256 + 256, yy); x.stroke(); }
+        x.fillStyle = "rgba(40,25,15,.35)"; x.fillRect(off + p * 256, r * rh, 2, rh);
+      }
+      x.fillStyle = "rgba(40,25,15,.4)"; x.fillRect(0, r * rh, 512, 2);
+    }
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  return t;
+}
+
+// boîte par coins (x : largeur, y : hauteur, z : profondeur ; mur du fond à z = 0)
+function box(g, x0, x1, y0, y1, z0, z1, m, cast = true) {
+  const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m);
+  me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); me.castShadow = cast; me.receiveShadow = true; g.add(me); return me;
+}
+function cyl(g, x, y0, y1, z, r, m, seg = 24) {
+  const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), m);
+  me.position.set(x, (y0 + y1) / 2, z); me.castShadow = true; me.receiveShadow = true; g.add(me); return me;
+}
+function group(start) { const g = new THREE.Group(); g.userData.start = start; room.add(g); pops.push(g); return g; }
+
+function add(cat, name, qty, unit, detail = "") { Q.items.push({ cat, name, qty, unit, detail }); }
+const cmS = (m) => Math.round(m * 100) + " cm";
+const modN = (len, w) => Math.max(1, Math.round(len / w));
+function photoTex(key, rx = 1, ry = 1) {
+  const img = state.tex[key]; if (!img) return null;
+  const t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t;
+}
+function matFor(key, hex, rough, darker, rx = 1, ry = 1) {
+  const t = photoTex(key, rx, ry);
+  if (!t) return std(darker ? shade(hex, -0.06) : hex, rough);
+  return new THREE.MeshStandardMaterial({ map: t, color: darker ? 0xdddddd : 0xffffff, roughness: rough });
+}
+function fixture(g, x, z, H, M) {
+  const st = state.fixture; if (st === "aucun") return;
+  const y = Math.min(1.95, H - 0.6);
+  cyl(g, x, y + 0.1, H, z, 0.004, M.black, 6);
+  if (st === "cone") {
+    const sh = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.2, 24, 1, true), std("#1E1E1E", 0.4, 0.6, { side: THREE.DoubleSide })); sh.position.set(x, y, z); g.add(sh);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M.lamp); b.position.set(x, y - 0.09, z); g.add(b);
+  } else if (st === "globe") {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 16), std("#FFF8EE", 0.3, 0, { emissive: C("#FFE2B8"), emissiveIntensity: M.lamp.emissiveIntensity * 0.8 })); b.position.set(x, y - 0.04, z); g.add(b);
+  } else {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 24, 1, true), std("#C8A44D", 0.3, 0.8, { side: THREE.DoubleSide })); sh.position.set(x, y, z); g.add(sh);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), M.lamp); b.position.set(x, y - 0.12, z); g.add(b);
+  }
+  spots.push([x, y - 0.2, z]);
+}
+function rebuild(reframe) {
+  if (!readDims()) return;
+  scene.remove(room); room.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  room = new THREE.Group(); scene.add(room); pops = [];
+  const { w: W, d: D, h: H } = state;
+  const MO = MOODS[state.mood]; spots = [];
+  Q = { items: [], counter: 0, counterLin: 0, wallTile: 0, window: 0 };
+  const M = {
+    wall: std(state.wall, 0.95), main: matFor("main", state.main, 0.45), body: matFor("main", state.main, 0.6, true),
+    acc: matFor("acc", state.acc, 0.25), black: std("#1A1B1E", 0.4), steel: std("#D3D6DA", 0.35, 0.25), handle: std("#2B2B2B", 0.4, 0.2),
+    glass: std(MO.glass, 0.05, 0, { emissive: C(MO.glass), emissiveIntensity: MO.gI }), white: std("#F7F7F5", 0.3),
+    wood: std("#B07F55", 0.55), plant: std("#4E7A45", 0.7), pot: std("#D8CFC2", 0.8), fabric: std(shade(state.wall, -0.25), 0.9),
+    lamp: std("#FFE9C7", 0.4, 0, { emissive: C("#FFD9A8"), emissiveIntensity: MO.lamp }), mirror: std("#DCE6EE", 0.08, 0.2, { emissive: C("#B8C8D6"), emissiveIntensity: 0.25 }),
+  };
+  // plancher
+  const ft = photoTex("floor", W / 1.2, D / 1.2) || floorTexture(state.floor); if (!state.tex.floor) ft.repeat.set(W / 1.6, D / 1.6);
+  const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: state.floor === "tile" ? 0.45 : 0.8 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(W / 2, 0, D / 2); fl.receiveShadow = true; room.add(fl);
+  const plinth = std("#DADDE2", 0.9); box(room, -0.15, W, -0.07, -0.006, 0, D + 0.02, plinth, false);
+  // murs (fond + gauche), qui montent au début
+  walls = new THREE.Group(); walls.userData.wall = true; room.add(walls);
+  box(walls, -0.12, W, 0, H, -0.12, 0, M.wall); box(walls, -0.12, 0, 0, H, 0, D, M.wall);
+  // fenêtre au mur du fond
+  const wx = state.room === "cuisine" ? Math.min(1.5, W * 0.36) : W / 2, ww = Math.min(1.2, W * 0.3);
+  box(walls, wx - ww / 2, wx + ww / 2, H * 0.42, H * 0.85, 0, 0.01, M.glass, false);
+  box(walls, wx - ww / 2 - 0.04, wx + ww / 2 + 0.04, H * 0.42 - 0.04, H * 0.42, 0, 0.05, M.white);
+  box(walls, wx - 0.015, wx + 0.015, H * 0.42, H * 0.85, 0, 0.025, M.black, false);
+  box(walls, wx - ww / 2, wx + ww / 2, H * 0.635 - 0.015, H * 0.635 + 0.015, 0, 0.025, M.black, false);
+  Q.window = ww * H * 0.43; Q.ww = ww; Q.wx = wx;
+  const B = { W, D, H, M, wx };
+  const before = spots.length;
+  ({ cuisine: kitchen, sdb: bathroom, chambre: bedroom, salon: living, bureau: office })[state.room](B);
+  if (state.room !== "cuisine" || spots.length === before) { const g = group(0.75); fixture(g, W / 2 + 0.2, D * 0.5, H, M); }
+  // ambiance
+  scene.background = new THREE.Color(MO.bg); hemi.intensity = MO.hemi; sun.intensity = MO.sun; sun.color.set(MO.sunC);
+  fill.intensity = MO.fill; renderer.toneMappingExposure = MO.exp;
+  if (MO.pts > 0) for (const [x, y, z] of spots) { const pl = new THREE.PointLight(0xffc98a, MO.pts, 4.5, 2); pl.position.set(x, y, z); room.add(pl); }
+  // lumières
+  sun.position.set(W * 0.15, H * 3.2, D * 2.4); sun.target.position.set(W / 2, 0, D / 2);
+  const s = Math.max(W, D) * 0.9; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix();
+  fill.position.set(W / 2, H - 0.3, D / 2);
+  if (reframe) frameCamera();
+  setTimeline(99);
+  renderBom();
+}
+
+// ---------- meubles par pièce
+function doors(g, x0, x1, y0, y1, z, M, nWidth, horiz = true, handleY) {
+  const n = Math.max(1, Math.round((x1 - x0) / nWidth)), w = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) {
+    const a = x0 + i * w + 0.004, b = x0 + (i + 1) * w - 0.004;
+    if (horiz) { box(g, a, b, y0, y1, z, z + 0.02, M.main); box(g, a + 0.06, b - 0.06, handleY, handleY + 0.015, z + 0.02, z + 0.04, M.handle, false); }
+  }
+}
+function doorsZ(g, z0, z1, y0, y1, x, M, nWidth, handleY) {
+  const n = Math.max(1, Math.round((z1 - z0) / nWidth)), w = (z1 - z0) / n;
+  for (let i = 0; i < n; i++) {
+    const a = z0 + i * w + 0.004, b = z0 + (i + 1) * w - 0.004;
+    box(g, x - 0.02, x, y0, y1, a, b, M.main); box(g, x, x + 0.02, handleY, handleY + 0.015, a + 0.06, b - 0.06, M.handle, false);
+  }
+}
+function plant(g, x, z, y = 0, s = 1) {
+  cyl(g, x, y, y + 0.32 * s, z, 0.14 * s, (g.userData.M || null) || std("#D8CFC2", 0.8));
+  const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 20, 14), std("#4E7A45", 0.7));
+  leaves.position.set(x, y + 0.58 * s, z); leaves.scale.y = 1.25; leaves.castShadow = true; g.add(leaves);
+}
+function kitchen({ W, D, H, M, wx }) {
+  const runX1 = Math.min(W - 0.85, W * 0.78), dep = 0.6;
+  // bas, mur du fond
+  let g = group(0.00);
+  box(g, 0.6, runX1, 0.1, 0.88, 0, dep - 0.02, M.body); box(g, 0.6, runX1, 0, 0.1, 0, dep - 0.06, M.black, false);
+  doors(g, 0.6, runX1, 0.104, 0.88, dep - 0.02, M, 0.6, true, 0.8);
+  box(g, 0.59, runX1 + 0.01, 0.88, 0.92, 0, dep + 0.02, M.acc);
+  box(g, wx - 0.38, wx + 0.38, 0.905, 0.925, 0.1, 0.5, M.steel); cyl(g, wx, 0.92, 1.22, 0.07, 0.015, M.steel);
+  // bas, mur gauche
+  const zEnd = Math.min(D - 0.9, 2.8);
+  g = group(0.08);
+  box(g, 0, dep - 0.02, 0.1, 0.88, 0, zEnd, M.body); box(g, 0, dep - 0.06, 0, 0.1, 0, zEnd, M.black, false);
+  doorsZ(g, dep, zEnd, 0.104, 0.88, dep, M, 0.6, 0.8);
+  box(g, 0, dep + 0.02, 0.88, 0.92, 0, zEnd + 0.01, M.acc);
+  const cz = Math.min(1.5, zEnd * 0.6); box(g, 0.06, dep - 0.06, 0.92, 0.928, cz - 0.38, cz + 0.38, M.black);
+  { const lb = runX1 - 0.6, nb = modN(lb, 0.6), ll = zEnd - 0.6, nl = modN(ll, 0.6);
+    add("Armoires", "Caisson de coin (bas)", 1, "", "60 × 60 cm, h. 87 cm");
+    add("Armoires", "Caissons bas, mur du fond", nb, "", `${cmS(lb / nb)} de large, prof. 60 cm, h. 87 cm (dont 1 pour l'évier)`);
+    if (ll > 0.25) add("Armoires", "Caissons bas, mur de côté", nl, "", `${cmS(ll / nl)} de large, prof. 60 cm, h. 87 cm (dont 1 sous la plaque)`);
+    Q.counter += (runX1 - 0.59) * 0.62 + zEnd * 0.62; Q.counterLin += (runX1 - 0.59) + zEnd;
+    add("Électroménagers et plomberie", "Évier simple + robinet", 1, "", "Cuve 76 cm");
+    add("Électroménagers et plomberie", "Plaque de cuisson", 1, "", "76 cm");
+    add("Électroménagers et plomberie", "Hotte murale", 1, "", "76 cm");
+    const bsOver = (wx + Math.min(1.2, W * 0.3) / 2 <= runX1 && H * 0.42 < 1.45) ? Math.min(1.2, W * 0.3) * (1.45 - Math.max(0.92, H * 0.42)) : 0;
+    Q.wallTile += runX1 * 0.53 + zEnd * 0.53 - bsOver; Q.wallTileLabel = "Dosseret en céramique";
+  }
+  // dosseret
+  g = group(0.16); box(g, 0, runX1, 0.92, 1.45, 0, 0.01, matFor("tile", state.tile, 0.15, false, runX1 / 0.6, 1), false); box(g, 0, 0.01, 0.92, 1.45, 0, zEnd, matFor("tile", state.tile, 0.15, false, zEnd / 0.6, 1), false);
+  // hauts
+  g = group(0.24);
+  let upN = 0, upL = 0;
+  const up = (x0, x1) => { if (x1 - x0 < 0.3) return; upN += modN(x1 - x0, 0.45); upL += x1 - x0; box(g, x0, x1, 1.5, Math.min(2.25, H - 0.1), 0, 0.33, M.body); doors(g, x0, x1, 1.5, Math.min(2.25, H - 0.1), 0.33, M, 0.45, true, 1.53); };
+  up(0, wx - Math.min(1.2, W * 0.3) / 2 - 0.05); up(wx + Math.min(1.2, W * 0.3) / 2 + 0.05, runX1);
+  box(g, 0, 0.33, 1.5, Math.min(2.25, H - 0.1), 0.6, cz - 0.42, M.body); doorsZ(g, 0.6, cz - 0.42, 1.5, Math.min(2.25, H - 0.1), 0.35, M, 0.45, 1.53);
+  if (zEnd - (cz + 0.42) > 0.3) { box(g, 0, 0.33, 1.5, Math.min(2.25, H - 0.1), cz + 0.42, zEnd, M.body); doorsZ(g, cz + 0.42, zEnd, 1.5, Math.min(2.25, H - 0.1), 0.35, M, 0.45, 1.53); upN += modN(zEnd - cz - 0.42, 0.45); upL += zEnd - cz - 0.42; }
+  if (cz - 0.42 - 0.6 > 0.05) { upN += modN(cz - 1.02, 0.45); upL += cz - 1.02; }
+  add("Armoires", "Caissons hauts", upN, "", `${upL.toFixed(2).replace(".", ",")} m linéaires, prof. 33 cm, h. ${cmS(Math.min(2.25, H - 0.1) - 1.5)}`);
+  // hotte
+  g = group(0.3); box(g, 0, 0.5, 1.62, 1.75, cz - 0.38, cz + 0.38, M.steel); box(g, 0, 0.28, 1.75, H, cz - 0.15, cz + 0.15, M.steel);
+  // frigo
+  g = group(0.36); const fx0 = runX1 + 0.03, fx1 = Math.min(W - 0.05, fx0 + 0.8);
+  box(g, fx0, fx1, 0, Math.min(2.2, H - 0.05), 0, 0.68, M.body); box(g, fx0 + 0.03, fx1 - 0.03, 0.1, 0.9, 0.68, 0.7, M.steel); box(g, fx0 + 0.03, fx1 - 0.03, 0.92, Math.min(2.15, H - 0.1), 0.68, 0.7, M.steel);
+  box(g, fx0 + 0.06, fx0 + 0.08, 1.0, 1.7, 0.7, 0.73, M.handle, false);
+  add("Armoires", "Caisson pour réfrigérateur encastré", 1, "", `${cmS(fx1 - fx0)} de large, h. ${cmS(Math.min(2.2, H - 0.05))}`);
+  add("Électroménagers et plomberie", "Réfrigérateur", 1, "", `≤ ${cmS(fx1 - fx0 - 0.06)} de large`);
+  // îlot (si l'espace le permet)
+  const iw = Math.min(1.8, W - 2.2), id = 0.9, iz0 = dep + 0.95;
+  if (iw >= 1.0 && D - iz0 - id >= 0.75) {
+    const ix0 = Math.max(1.6, (W - iw) / 2 + 0.3), ix1 = Math.min(W - 0.4, ix0 + iw);
+    g = group(0.46);
+    box(g, ix0 + 0.02, ix1 - 0.02, 0.1, 0.88, iz0 + 0.02, iz0 + id - 0.25, M.body); box(g, ix0 + 0.06, ix1 - 0.06, 0, 0.1, iz0 + 0.06, iz0 + id - 0.3, M.black, false);
+    doors(g, ix0 + 0.02, ix1 - 0.02, 0.104, 0.88, iz0 - 0.0, M, 0.6, true, 0.8);
+    box(g, ix0 + 0.02, ix1 - 0.02, 0.1, 0.88, iz0 + id - 0.27, iz0 + id - 0.25, M.main);
+    box(g, ix0, ix1, 0.88, 0.92, iz0 - 0.02, iz0 + id, M.acc);
+    const n = Math.max(2, Math.floor((ix1 - ix0) / 0.55));
+    { const ni = modN(ix1 - ix0 - 0.04, 0.6); add("Armoires", "Caissons d'îlot", ni, "", `${cmS((ix1 - ix0 - 0.04) / ni)} de large, prof. 60 cm + panneau de finition`);
+      Q.counter += (ix1 - ix0) * (id + 0.02); Q.counterLin += ix1 - ix0; Q.island = `${cmS(ix1 - ix0)} × ${cmS(id + 0.02)}`;
+      add("Mobilier", "Tabourets de comptoir", n, "", "Hauteur d'assise 65 cm"); }
+    for (let i = 0; i < n; i++) {
+      const sx = ix0 + (i + 0.5) * (ix1 - ix0) / n, sz = iz0 + id - 0.05; const s = group(0.56 + i * 0.05);
+      cyl(s, sx, 0.62, 0.66, sz, 0.19, M.wood); cyl(s, sx, 0.02, 0.62, sz, 0.025, M.handle, 12); cyl(s, sx, 0, 0.02, sz, 0.17, M.handle);
+    }
+    for (let i = 0; i < 3; i++) {
+      const lx = ix0 + (i + 0.5) * (ix1 - ix0) / 3, lz = iz0 + id / 2; const l = group(0.7 + i * 0.04);
+      fixture(l, lx, lz, H, M);
+    }
+  }
+  g = group(0.8); plant(g, runX1 - 0.25, 0.3, 0.92, 0.55);
+}
+function bathroom({ W, D, H, M, wx }) {
+  // vanité sous la fenêtre décalée
+  const vw = Math.max(0.6, Math.min(1.4, W * 0.45, W - 0.25 - 1.7)), vx0 = W - vw - 0.25, vx1 = W - 0.25;
+  let g = group(0.0);
+  box(g, vx0, vx1, 0.18, 0.82, 0, 0.5, M.body); doors(g, vx0, vx1, 0.2, 0.8, 0.5, M, 0.5, true, 0.7);
+  box(g, vx0 - 0.01, vx1 + 0.01, 0.82, 0.86, 0, 0.53, M.acc);
+  const sinkX = (vx0 + vx1) / 2; box(g, sinkX - 0.25, sinkX + 0.25, 0.86, 0.98, 0.08, 0.44, M.white);
+  add("Meubles", "Vanité", 1, "", `${cmS(vw)} de large, prof. 50 cm`); Q.counter += vw * 0.53; Q.counterLin += vw;
+  add("Plomberie", "Lavabo vasque + robinet", 1, ""); add("Accessoires", "Miroir", 1, "", `${cmS(vw - 0.1)} × 80 cm`);
+  cyl(g, sinkX, 0.86, 1.08, 0.05, 0.014, M.steel);
+  g = group(0.1); box(g, vx0 + 0.05, vx1 - 0.05, 1.15, 1.95, 0, 0.02, M.mirror, false);
+  // baignoire le long du mur gauche
+  const tl = Math.min(1.7, D - 0.3);
+  add("Plomberie", "Baignoire", 1, "", `${cmS(tl)} × 78 cm`); add("Plomberie", "Paroi de verre", 1, "", `${cmS(tl * 0.55)} × 137 cm`);
+  Q.wallTile += tl * 1.42 + 0.78 * 1.42; Q.wallTileLabel = "Céramique murale (contour du bain)";
+  g = group(0.2); box(g, 0, 0.78, 0, 0.58, 0, tl, M.white);
+  box(g, 0.08, 0.7, 0.5, 0.585, 0.08, tl - 0.08, std("#BFD8E6", 0.1));
+  cyl(g, 0.1, 0.58, 0.8, 0.15, 0.015, M.steel);
+  // paroi de verre
+  g = group(0.28); box(g, 0.78, 0.8, 0.58, 1.95, 0, tl * 0.55, std("#DDEFF7", 0.05, 0, { transparent: true, opacity: 0.25 }), false);
+  // carrelage mural derrière baignoire
+  g = group(0.12); box(g, 0, 0.012, 0.58, 2.0, 0, tl, matFor("tile", state.tile, 0.15, false, tl / 0.6, 1.42 / 0.6), false); box(g, 0, 0.8, 0.58, 2.0, 0, 0.012, matFor("tile", state.tile, 0.15, false, 0.8 / 0.6, 1.42 / 0.6), false);
+  // toilette
+  if (vx0 - 0.45 - 0.22 > 0.8) {
+    const tx = vx0 - 0.45; g = group(0.36); add("Plomberie", "Toilette", 1, "");
+    box(g, tx - 0.19, tx + 0.19, 0, 0.42, 0.18, 0.68, M.white); box(g, tx - 0.2, tx + 0.2, 0.42, 0.46, 0.15, 0.7, M.white);
+    box(g, tx - 0.22, tx + 0.22, 0.46, 0.85, 0, 0.18, M.white);
+  }
+  // tapis + plante + porte-serviettes
+  add("Accessoires", "Porte-serviettes", 1, "");
+  g = group(0.44); box(g, 1.0, Math.min(W - 0.4, 1.0 + 0.9), 0, 0.01, tl * 0.4, tl * 0.4 + 0.55, std(state.acc, 0.95), false);
+  g = group(0.5); box(g, 0.02, 0.06, 1.2, 1.24, tl + 0.15, Math.min(D - 0.1, tl + 0.75), M.steel); box(g, 0.03, 0.08, 0.7, 1.22, tl + 0.2, Math.min(D - 0.15, tl + 0.7), std(state.acc, 0.95));
+  g = group(0.56); plant(g, W - 0.35, Math.min(D - 0.4, 1.0), 0, 0.8);
+}
+function bedroom({ W, D, H, M }) {
+  const bw = Math.min(1.6, W - 1.4), bl = 2.05, bx0 = (W - bw) / 2 + 0.2, bx1 = bx0 + bw;
+  add("Mobilier", bw >= 1.5 ? "Lit grand (Queen) + tête de lit" : bw >= 1.3 ? "Lit double + tête de lit" : "Lit simple + tête de lit", 1, "", `${cmS(bw)} × 205 cm`);
+  let g = group(0.0);
+  box(g, bx0 - 0.05, bx1 + 0.05, 0, 1.15, 0, 0.08, M.main); // tête de lit
+  box(g, bx0, bx1, 0.08, 0.36, 0.08, bl, M.main);           // base
+  box(g, bx0 + 0.03, bx1 - 0.03, 0.36, 0.58, 0.1, bl - 0.02, M.white); // matelas
+  box(g, bx0 + 0.02, bx1 - 0.02, 0.5, 0.62, 0.75, bl + 0.01, std(state.acc, 0.95)); // douillette
+  box(g, bx0 + 0.02, bx1 - 0.02, 0.56, 0.6, bl - 0.45, bl + 0.02, std(shade(state.acc, -0.12), 0.95)); // jeté
+  g = group(0.1);
+  for (const px of [bx0 + bw * 0.25, bx0 + bw * 0.75]) { const p = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.4, 0.14, 0.32), M.white); p.position.set(px, 0.66, 0.3); p.castShadow = true; g.add(p); }
+  for (const [x0, x1, t] of [[bx0 - 0.6, bx0 - 0.1, 0.18], [bx1 + 0.1, bx1 + 0.6, 0.24]]) {
+    if (x0 < 0.02 || x1 > W - 0.02) continue;
+    add("Mobilier", "Table de chevet + lampe", 1, "", "50 × 42 cm");
+    g = group(t); box(g, x0, x1, 0, 0.55, 0, 0.42, M.main); box(g, x0 + 0.02, x1 - 0.02, 0.3, 0.32, 0.42, 0.43, M.handle, false);
+    cyl(g, (x0 + x1) / 2, 0.55, 0.85, 0.2, 0.02, M.black, 8);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.2, 24, 1, true), M.lamp); sh.position.set((x0 + x1) / 2, 0.92, 0.2); g.add(sh); spots.push([(x0 + x1) / 2, 0.95, 0.3]);
+  }
+  // commode mur gauche
+  if (D > 2.6) { g = group(0.32); const z0 = Math.min(D - 1.6, 1.2), z1 = z0 + 1.2; add("Mobilier", "Commode 3 tiroirs + miroir", 1, "", "120 × 50 cm");
+    box(g, 0, 0.5, 0.05, 0.85, z0, z1, M.body);
+    for (let i = 0; i < 3; i++) { const y0 = 0.08 + i * 0.26; box(g, 0.5, 0.52, y0, y0 + 0.24, z0 + 0.02, z1 - 0.02, M.main); box(g, 0.52, 0.54, y0 + 0.11, y0 + 0.13, (z0 + z1) / 2 - 0.15, (z0 + z1) / 2 + 0.15, M.handle, false); }
+    box(g, 0, 0.02, 1.2, 2.0, z0 + 0.2, z1 - 0.2, M.mirror, false);
+  }
+  g = group(0.42); box(g, bx0 - 0.4, bx1 + 0.4, 0, 0.008, bl - 0.6, Math.min(D - 0.2, bl + 0.6), M.fabric, false);
+  g = group(0.5); plant(g, W - 0.35, Math.min(D - 0.4, 2.6), 0, 1);
+}
+function living({ W, D, H, M }) {
+  // meuble télé au mur du fond
+  const tw = Math.min(2.0, W - 1.2), tx0 = (W - tw) / 2 + 0.2, tx1 = tx0 + tw;
+  add("Mobilier", "Meuble télé", 1, "", `${cmS(tw)} × 42 cm`);
+  let g = group(0.0); box(g, tx0, tx1, 0.08, 0.5, 0, 0.42, M.body); doors(g, tx0, tx1, 0.1, 0.48, 0.42, { main: std(shade(state.main, 0.08), 0.5), handle: M.handle }, 0.5, true, 0.3);
+  g = group(0.08); box(g, (tx0 + tx1) / 2 - 0.65, (tx0 + tx1) / 2 + 0.65, 0.95, 1.7, 0.02, 0.06, M.black);
+  // canapé face au mur
+  const sw = Math.min(2.3, W - 1.4), sx0 = (W - sw) / 2 + 0.2, sx1 = sx0 + sw, sz = Math.min(D - 1.0, 3.0);
+  add("Mobilier", "Canapé 3 places", 1, "", `${cmS(sw + 0.36)} de large`); add("Mobilier", "Table basse", 1, "", "80 × 60 cm"); add("Mobilier", "Bibliothèque", 1, ""); add("Mobilier", "Fauteuil", 1, ""); add("Éclairage", "Lampe sur pied", 1, "");
+  g = group(0.18);
+  box(g, sx0, sx1, 0.1, 0.42, sz - 0.5, sz + 0.4, M.main); box(g, sx0, sx1, 0.1, 0.85, sz + 0.2, sz + 0.42, M.main);
+  box(g, sx0 - 0.18, sx0, 0.1, 0.62, sz - 0.5, sz + 0.42, M.main); box(g, sx1, sx1 + 0.18, 0.1, 0.62, sz - 0.5, sz + 0.42, M.main);
+  for (let i = 0; i < 3; i++) box(g, sx0 + 0.02 + i * sw / 3, sx0 + (i + 1) * sw / 3 - 0.02, 0.42, 0.52, sz - 0.48, sz + 0.2, std(shade(state.main, 0.06), 0.9));
+  box(g, sx0, sx1, 0, 0.1, sz - 0.45, sz + 0.37, M.black, false);
+  g = group(0.28); for (const px of [sx0 + 0.35, sx1 - 0.35]) box(g, px - 0.22, px + 0.22, 0.5, 0.88, sz + 0.06, sz + 0.2, std(state.acc, 0.9));
+  // table basse + tapis
+  g = group(0.36); box(g, (W / 2) - 0.4 + 0.2, (W / 2) + 0.6, 0.0, 0.008, 0.9, sz - 0.2, M.fabric, false);
+  box(g, W / 2 - 0.4, W / 2 + 0.4 + 0.0, 0.36, 0.4, 1.3, sz - 0.85, M.wood);
+  for (const [a, b] of [[W / 2 - 0.36, 1.34], [W / 2 + 0.32, 1.34], [W / 2 - 0.36, sz - 0.93], [W / 2 + 0.32, sz - 0.93]]) box(g, a, a + 0.04, 0, 0.36, b, b + 0.04, M.black);
+  // étagère mur gauche
+  g = group(0.46); const z0 = 0.4, z1 = Math.min(D - 0.6, 1.6);
+  box(g, 0, 0.35, 0, Math.min(2.0, H - 0.3), z0, z0 + 0.03, M.body); box(g, 0, 0.35, 0, Math.min(2.0, H - 0.3), z1 - 0.03, z1, M.body);
+  for (let y = 0.02; y < Math.min(2.0, H - 0.3); y += 0.45) { box(g, 0, 0.35, y, y + 0.03, z0, z1, M.body);
+    for (let k = 0; k < 4; k++) { const bz = z0 + 0.08 + k * 0.12 + ((y * 7) % 0.1); if (bz + 0.06 < z1) box(g, 0.05, 0.28, y + 0.03, y + 0.3 - (k % 2) * 0.05, bz, bz + 0.05, std(["#C0392B", "#2E4A62", "#D9B44A", "#5D7A5A"][(k + (y * 10 | 0)) % 4], 0.8), false); } }
+  // fauteuil + lampe + plante
+  g = group(0.56); const ax = Math.min(W - 0.6, sx1 + 0.3) ; const az = 1.3;
+  if (ax + 0.4 < W) { box(g, ax - 0.4, ax + 0.4, 0.1, 0.45, az - 0.4, az + 0.4, std(state.acc, 0.9)); box(g, ax + 0.25, ax + 0.4, 0.1, 0.85, az - 0.4, az + 0.4, std(state.acc, 0.9)); }
+  g = group(0.64); cyl(g, 0.5, 0, 1.55, D - 0.4, 0.015, M.black, 8); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.26, 24, 1, true), M.lamp); sh.position.set(0.5, 1.6, D - 0.4); g.add(sh); spots.push([0.5, 1.55, D - 0.4]); cyl(g, 0.5, 0, 0.02, D - 0.4, 0.15, M.black);
+  g = group(0.7); plant(g, W - 0.35, 0.35, 0, 1.1);
+}
+function office({ W, D, H, M }) {
+  const dw = Math.min(1.6, W - 1.0), dx0 = (W - dw) / 2, dx1 = dx0 + dw;
+  add("Mobilier", "Bureau avec caisson", 1, "", `${cmS(dw)} × 70 cm`); add("Mobilier", "Chaise de bureau", 1, ""); add("Mobilier", "Tablettes murales", 2, "", `${cmS(dw)}`); add("Mobilier", "Bibliothèque", 1, "");
+  let g = group(0.0); box(g, dx0, dx1, 0.72, 0.76, 0, 0.7, M.acc);
+  box(g, dx0, dx0 + 0.45, 0, 0.72, 0.02, 0.68, M.main); doors(g, dx0, dx0 + 0.45, 0.02, 0.7, 0.68, M, 0.45, true, 0.6);
+  box(g, dx1 - 0.04, dx1, 0, 0.72, 0.02, 0.68, M.main);
+  g = group(0.12); box(g, (dx0 + dx1) / 2 - 0.3, (dx0 + dx1) / 2 + 0.3, 0.86, 1.2, 0.12, 0.15, M.black); box(g, (dx0 + dx1) / 2 - 0.02, (dx0 + dx1) / 2 + 0.02, 0.76, 0.86, 0.12, 0.15, M.black);
+  g = group(0.22); const cx = (dx0 + dx1) / 2 + 0.1, cz = 1.0;
+  box(g, cx - 0.25, cx + 0.25, 0.45, 0.52, cz - 0.25, cz + 0.25, std("#2B2E33", 0.8)); box(g, cx - 0.25, cx + 0.25, 0.52, 1.05, cz + 0.2, cz + 0.27, std("#2B2E33", 0.8)); cyl(g, cx, 0.05, 0.45, cz, 0.03, M.steel, 10); cyl(g, cx, 0, 0.05, cz, 0.28, M.black);
+  g = group(0.32); for (let y = 1.4; y < Math.min(2.2, H - 0.2); y += 0.4) box(g, dx0, dx1, y, y + 0.03, 0, 0.25, M.main);
+  g = group(0.42); const z1 = Math.min(D - 0.4, 2.2);
+  box(g, 0, 0.4, 0, Math.min(2.0, H - 0.3), 0.6, 0.63, M.body); box(g, 0, 0.4, 0, Math.min(2.0, H - 0.3), z1 - 0.03, z1, M.body);
+  for (let y = 0.02; y < Math.min(2.0, H - 0.3); y += 0.4) box(g, 0, 0.4, y, y + 0.03, 0.6, z1, M.body);
+  g = group(0.5); box(g, dx0 - 0.2, dx1 + 0.2, 0, 0.008, 0.6, Math.min(D - 0.2, 1.8), M.fabric, false);
+  g = group(0.56); plant(g, W - 0.35, Math.min(D - 0.4, 1.5), 0, 1);
+}
+
+// ------------------------------------------------------------------ liste de matériel
+const M2PI = 10.7639, MPI = 3.28084;
+const n1 = (x) => x.toLocaleString("fr-CA", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const area = (m2) => `${n1(m2)} m² (${Math.round(m2 * M2PI)} pi²)`;
+const lin = (m) => `${n1(m)} m (${Math.round(m * MPI)} pi lin.)`;
+const num = (id, def) => { const v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : def; };
+function pieces(m2, a, b, waste, perBox) {
+  if (!(a > 0 && b > 0) || m2 <= 0) return null;
+  const n = Math.ceil(m2 * (1 + waste / 100) / (a * b / 10000));
+  return { n, boxes: perBox > 0 ? Math.ceil(n / perBox) : 0 };
+}
+let bomRows = [], bomTotals = null;
+// prix de détail indicatifs au Québec (CAD, avant taxes), modifiables dans le tableau
+const PRICE = [
+  [/Sous-couche/, 0.6], [/Plinthes/, 2.75],
+  [/^Plancher\|.*(chêne|noyer)/i, 5.5], [/^Plancher\|.*céramique/i, 4.5], [/^Plancher\|.*béton/i, 6], [/^Plancher\|/, 5], [/^Comptoir\|/, 70], [/Dessus de vanité/, 60],
+  [/^Céramique murale\|Coulis/, 65], [/^Céramique murale\|/, 12],
+  [/Caisson de coin/, 450], [/Caissons bas/, 375], [/Caissons hauts/, 300], [/réfrigérateur encastré/, 650], [/Caissons d'îlot/, 375],
+  [/Évier/, 450], [/Plaque/, 900], [/Hotte/, 550], [/^Électroménagers et plomberie\|Réfrigérateur/, 1900], [/Tabourets/, 130],
+  [/Vanité/, 950], [/Lavabo/, 300], [/Miroir/, 175], [/Baignoire/, 850], [/Paroi/, 650], [/Toilette/, 375], [/Porte-serviettes/, 55],
+  [/Lit grand/, 1100], [/Lit double/, 900], [/Lit simple/, 600], [/chevet/, 180], [/Commode/, 550],
+  [/Meuble télé/, 450], [/Canapé/, 1600], [/Table basse/, 275], [/Bibliothèque/, 275], [/Fauteuil/, 500], [/Lampe sur pied/, 130],
+  [/Bureau avec/, 500], [/Chaise de bureau/, 275], [/Tablettes/, 45], [/Luminaires/, 160], [/Peinture murale/, 80], [/Apprêt/, 55],
+];
+const money = (v) => v.toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
+function defPrice(k) { for (const [re, v] of PRICE) if (re.test(k)) return v; return 0; }
+function renderBom() {
+  if (!Q) return;
+  const { w: W, d: D, h: H } = state, R = ROOMS[state.room], rows = [];
+  const push = (cat, name, qty, detail, pq, pu) => rows.push({ cat, name, qty: String(qty), detail: detail || "", pq: pq == null ? (typeof qty === "number" ? qty : 1) : pq, pu: pu || (typeof qty === "number" ? "unité" : "forfait") });
+  // plancher
+  const fA = W * D, fa = num("fl-a", 0), fb = num("fl-b", 0), fw = num("fl-w", 10), fbox = num("fl-box", 0);
+  const fp = pieces(fA, fa, fb, fw, fbox), fName = state.tex.floor ? "Plancher (votre échantillon)" : "Plancher : " + FLOORS.find((f) => f[1] === state.floor)[0].toLowerCase();
+  push("Plancher", fName, fp ? `${fp.n} morceaux` : "—", `Surface ${area(fA)} · format ${n1(fa)} × ${n1(fb)} cm · perte ${fw} %` + (fp && fp.boxes ? ` · ${fp.boxes} boîtes de ${fbox}` : ""), fp ? fp.n * fa * fb / 10000 * M2PI : fA * M2PI, "pi²");
+  push("Plancher", "Sous-couche", area(fA * 1.05), "Avec 5 % de chevauchement", fA * 1.05 * M2PI, "pi²");
+  push("Plancher", "Plinthes", lin(2 * (W + D) - 0.9), "Périmètre moins une porte de 90 cm", (2 * (W + D) - 0.9) * MPI, "pi lin.");
+  // comptoir
+  if (Q.counter > 0) push("Comptoir", state.room === "sdb" ? "Dessus de vanité" : "Comptoir" + (state.tex.acc ? " (votre échantillon)" : ""), area(Q.counter), `${lin(Q.counterLin)} au total` + (Q.island ? ` · îlot ${Q.island}` : "") + (state.room === "cuisine" ? " · 2 découpes (évier, plaque)" : ""), Q.counter * M2PI, "pi²");
+  // céramique murale
+  if (Q.wallTile > 0) {
+    const wa = num("wt-a", 0), wb = num("wt-b", 0), ww = num("wt-w", 10), wbox = num("wt-box", 0), wp = pieces(Q.wallTile, wa, wb, ww, wbox);
+    push("Céramique murale", Q.wallTileLabel, wp ? `${wp.n} morceaux` : "—", `Surface ${area(Q.wallTile)} · format ${n1(wa)} × ${n1(wb)} cm · perte ${ww} %` + (wp && wp.boxes ? ` · ${wp.boxes} boîtes de ${wbox}` : ""), wp ? wp.n * wa * wb / 10000 * M2PI : Q.wallTile * M2PI, "pi²");
+    push("Céramique murale", "Coulis et colle", "selon fabricant", `Pour ${area(Q.wallTile)}`, 1, "forfait");
+  }
+  // pièces relevées dans le modèle
+  for (const it of Q.items) push(it.cat, it.name, it.qty, it.detail);
+  // éclairage
+  const nf = state.fixture === "aucun" ? 0 : spots.length - Q.items.filter((i) => /lampe/i.test(i.name)).length;
+  if (nf > 0) push("Éclairage", "Luminaires : " + FIXTURES.find((f) => f[1] === state.fixture)[0].toLowerCase(), nf, "");
+  // peinture
+  const wallA = Math.max(0, 2 * (W + D) * H - Q.window - 0.9 * 2.03 - Q.wallTile);
+  const liters = wallA * 2 / 10;
+  push("Peinture", "Peinture murale (2 couches)", `${Math.ceil(liters / 3.78)} gallons`, `Murs ${area(wallA)} · environ ${n1(liters)} L à 10 m²/L · couleur ${state.wall}`, Math.ceil(liters / 3.78), "gallon");
+  push("Peinture", "Apprêt", `${Math.ceil(wallA / 10 / 3.78)} gallon(s)`, "1 couche", Math.ceil(wallA / 10 / 3.78), "gallon");
+  const order = []; for (const r of rows) if (!order.includes(r.cat)) order.push(r.cat);
+  rows.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat));
+  bomRows = rows;
+  const body = $("bom-body"); body.textContent = "";
+  let last = "";
+  for (const r of rows) {
+    if (r.cat !== last) { const tr = body.insertRow(); tr.className = "cat"; const td = tr.insertCell(); td.colSpan = 6; td.textContent = r.cat; last = r.cat; }
+    const tr = body.insertRow();
+    tr.insertCell().textContent = r.name;
+    const q = tr.insertCell(); q.className = "q"; q.textContent = r.qty;
+    tr.insertCell().textContent = r.detail;
+    const k = rowKey(r); r.price = state.prices[k] != null ? state.prices[k] : defPrice(r.cat + "|" + r.name); r.total = r.price * r.pq;
+    const pr = tr.insertCell(); pr.className = "pr";
+    const inp = document.createElement("input"); inp.type = "number"; inp.min = "0"; inp.step = "0.01"; inp.value = r.price; inp.id = "pr-" + bomRows.indexOf(r); inp.setAttribute("aria-label", "Prix unitaire : " + r.name);
+    const sm = document.createElement("small"); sm.textContent = "$ / " + r.pu + (r.pu === "pi²" || r.pu === "pi lin." ? ` · ${n1(r.pq)} ${r.pu}` : "");
+    const tt = tr.insertCell(); tt.className = "tt"; tt.textContent = money(r.total);
+    inp.addEventListener("change", () => { const v = parseFloat(inp.value); if (isFinite(v) && v >= 0) { state.prices[k] = v; renderBom(); } });
+    pr.append(inp, sm);
+    const ph = tr.insertCell(); ph.className = "ph"; photoCell(ph, r);
+  }
+  const sub = rows.reduce((a, r) => a + r.total, 0), tps = sub * 0.05, tvq = sub * 0.09975;
+  bomTotals = { sub, tps, tvq, total: sub + tps + tvq };
+  const foot = $("bom-foot"); foot.textContent = "";
+  for (const [lab, v, cls] of [["Sous-total (matériel)", sub], ["TPS 5 %", tps], ["TVQ 9,975 %", tvq], ["Total estimé, taxes incluses", sub + tps + tvq, "grand"]]) {
+    const tr = foot.insertRow(); if (cls) tr.className = cls; const a = tr.insertCell(); a.colSpan = 4; a.textContent = lab; a.style.textAlign = "right"; const b = tr.insertCell(); b.className = "tt"; b.textContent = money(v); tr.insertCell();
+  }
+  $("wt-legend").textContent = state.room === "cuisine" ? "Dosseret en céramique : format d'un morceau" : "Céramique murale : format d'un morceau";
+}
+const rowKey = (r) => r.cat + "|" + r.name.replace(/ \(votre échantillon\)| : .*/g, "");
+function photoCell(td, r) {
+  const k = rowKey(r), cur = state.photos[k], n = bomRows.indexOf(r);
+  const lab = document.createElement("label"); lab.className = "up";
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "ph-" + n;
+  lab.style.position = "relative";
+  if (cur) {
+    const im = document.createElement("img"); im.src = cur.src; im.alt = "Photo : " + r.name; td.appendChild(im);
+    lab.append("Changer", inp); lab.className = "lnk"; td.appendChild(lab);
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "lnk"; rm.textContent = " · Retirer";
+    rm.addEventListener("click", () => { delete state.photos[k]; renderBom(); }); td.appendChild(rm);
+  } else { lab.append("Photo", inp); const w = document.createElement("div"); w.className = "sw"; w.appendChild(lab); td.appendChild(w); }
+  inp.addEventListener("change", () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (!f.type.startsWith("image/")) { $("status").textContent = "Ce fichier n'est pas une image."; return; }
+    const img = new Image(); img.onload = () => { state.photos[k] = img; renderBom(); }; img.src = URL.createObjectURL(f);
+  });
+}
+function presets(id, list, a, b, boxId) {
+  const box = $(id);
+  for (const [name, x, y, pb] of list) {
+    const bt = document.createElement("button"); bt.type = "button"; bt.textContent = name;
+    bt.addEventListener("click", () => { $(a).value = x; $(b).value = y; $(boxId).value = pb; renderBom(); });
+    box.appendChild(bt);
+  }
+}
+
+// ------------------------------------------------------------------ caméra et animation
+let base = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+function frameCamera() {
+  const { w: W, d: D, h: H } = state;
+  const tgt = new THREE.Vector3(W * 0.47, H * 0.3, D * 0.42);
+  const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+  const rad = Math.hypot(W, D) / 2 * 0.92;
+  const dist = rad / Math.sin(hf / 2);
+  const dir = new THREE.Vector3(0.52, 0.55, 0.66).normalize();
+  const pos = tgt.clone().add(dir.multiplyScalar(dist));
+  base = { pos, tgt };
+  camera.position.copy(pos); controls.target.copy(tgt); camera.up.set(0, 1, 0); controls.update();
+}
+const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const back = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.70158; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+const TL = 12; // durée de la vidéo (s)
+
+function topView() {
+  const { w: W, d: D } = state;
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const h = Math.max((W + 2.2) / 2 / Math.tan(hf / 2), (D + 3.5) / 2 / Math.tan(vf / 2));
+  return new THREE.Vector3(W / 2, h, D / 2 + 0.25);
+}
+function setTimeline(t) {
+  // murs : 0,4 à 2,2 s ; meubles : 3,2 à 6,8 s
+  const wy = 0.02 + 0.98 * ease((t - 0.4) / 1.8);
+  if (walls) walls.scale.y = wy;
+  for (const g of pops) { const k = back((t - 3.2 - g.userData.start * 4.2) / 0.45); g.scale.set(1, Math.max(0.001, k), 1); g.visible = k > 0.002; }
+}
+function camAt(t) {
+  const { w: W, d: D, h: H } = state;
+  const top = topView(), ctr = new THREE.Vector3(W / 2, 0, D / 2);
+  if (t < 3) { camera.position.copy(top).add(new THREE.Vector3(0, -t * 0.15, 0)); camera.up.set(0, 0, -1); camera.lookAt(ctr); camera.updateMatrixWorld(); return; }
+  const k = ease((t - 3) / 4);
+  const p = top.clone().lerp(base.pos, k), tg = ctr.clone().lerp(base.tgt, k);
+  if (t > 7) { // lent travelling autour
+    const a = (t - 7) / 5 * 0.45, v = base.pos.clone().sub(base.tgt);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); v.multiplyScalar(1 - (t - 7) / 5 * 0.22); v.y *= 1 - (t - 7) / 5 * 0.25;
+    p.copy(base.tgt).add(v);
+  }
+  camera.up.set(0, 1, 0).lerp(new THREE.Vector3(0, 0, -1), 1 - ease((t - 3) / 1.2)).normalize();
+  camera.position.copy(p); camera.lookAt(tg); camera.updateMatrixWorld();
+}
+
+// ------------------------------------------------------------------ textes (HUD)
+const YEL = "#FFD400", RED = "#EB232D", NAVY = "#0B1220", CYAN = "#22D3EE";
+function bigText(x, lines, y, size, color, pop = 1) {
+  x.save(); x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = `${size}px "Archivo Black", "Arial Black", Impact, sans-serif`;
+  x.translate(GLW / 2, y); x.scale(pop, pop);
+  lines.forEach((l, i) => {
+    const yy = (i - (lines.length - 1) / 2) * size * 1.08;
+    x.lineJoin = "round"; x.lineWidth = size * 0.16; x.strokeStyle = "#000"; x.strokeText(l, 0, yy);
+    x.fillStyle = color; x.fillText(l, 0, yy);
+  });
+  x.restore();
+}
+function boxText(x, text, y, size, bg = RED, fg = "#fff", pop = 1) {
+  x.save(); x.font = `${size}px "Archivo Black", "Arial Black", Impact, sans-serif`;
+  const w = x.measureText(text).width + size * 1.1, h = size * 1.6;
+  x.translate(GLW / 2, y); x.scale(pop, pop);
+  x.fillStyle = bg; roundRect(x, -w / 2, -h / 2, w, h, 12); x.fill();
+  x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 0, size * 0.04);
+  x.restore();
+}
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function badge(x) {
+  x.save(); x.font = `600 22px Inter, system-ui, sans-serif`; const t = "flowba.io", w = x.measureText(t).width + 34;
+  x.fillStyle = "rgba(11,18,32,.85)"; roundRect(x, GLW - w - 24, 24, w, 44, 22); x.fill();
+  x.fillStyle = CYAN; x.textBaseline = "middle"; x.fillText(t, GLW - w - 24 + 17, 47); x.restore();
+}
+function project(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * GLW, (1 - p.y) / 2 * GLH]; }
+function dimLine(x, a, b, label, t) {
+  const [x0, y0] = project(a), [x1, y1] = project(b);
+  x.save(); x.globalAlpha = t; x.strokeStyle = NAVY; x.fillStyle = NAVY; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+  const nx = -(y1 - y0), ny = x1 - x0, L = Math.hypot(nx, ny) || 1;
+  for (const [px, py] of [[x0, y0], [x1, y1]]) { x.beginPath(); x.moveTo(px - nx / L * 14, py - ny / L * 14); x.lineTo(px + nx / L * 14, py + ny / L * 14); x.stroke(); }
+  x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; x.translate(mx, my);
+  if (Math.abs(y1 - y0) > Math.abs(x1 - x0)) x.rotate(-Math.PI / 2);
+  const tw = x.measureText(label).width + 20; x.fillStyle = "#E9EDF2"; x.fillRect(-tw / 2, -24, tw, 48);
+  x.fillStyle = NAVY; x.fillText(label, 0, 2); x.restore();
+}
+function hudAt(x, t, video) {
+  x.clearRect(0, 0, GLW, GLH);
+  const R = ROOMS[state.room], { w: W, d: D } = state, name = state.client.trim();
+  const pop = (t0) => back((t - t0) / 0.3);
+  if (video) {
+    if (t < 3.1) {
+      const a = 1 - ease((t - 2.6) / 0.5);
+      dimLine(x, new THREE.Vector3(0, 0, D + 0.55), new THREE.Vector3(W, 0, D + 0.55), fmt(W), a);
+      dimLine(x, new THREE.Vector3(-0.55, 0, 0), new THREE.Vector3(-0.55, 0, D), fmt(D), a);
+      if (t > 0.3) boxText(x, R.label.toUpperCase(), 150, 34, NAVY, CYAN, pop(0.3));
+      if (t > 0.8) bigText(x, [name ? `LES MESURES DE ${name.toUpperCase()}` : "VOS MESURES"], 1110, name ? 44 : 64, YEL, pop(0.8));
+      if (t > 1.4) boxText(x, `${fmt(W)} × ${fmt(D)}`, 1205, 40, RED, "#fff", pop(1.4));
+    } else if (t < 7) {
+      if (t > 3.3) bigText(x, ["EN 3D,", "AVANT LES TRAVAUX"], 200, 54, YEL, pop(3.3));
+      if (t > 5.2) boxText(x, `${R.label} · ${fmt(W)} × ${fmt(D)}`, 1190, 30, RED, "#fff", pop(5.2));
+    } else if (t < 10.2) {
+      bigText(x, [name ? `${name.toUpperCase()}, ÇA VOUS PLAÎT ?` : "ÇA VOUS PLAÎT ?"], 190, name ? 42 : 56, YEL, pop(7.1));
+      if (t > 8.2) boxText(x, "COULEURS AU CHOIX", 1190, 34, RED, "#fff", pop(8.2));
+    }
+    if (t >= 10.2) {
+      const a = ease((t - 10.2) / 0.4);
+      x.save(); x.globalAlpha = a; x.fillStyle = NAVY; x.fillRect(0, 0, GLW, GLH);
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = "#fff"; x.font = `120px "Archivo Black", "Arial Black", sans-serif`; x.fillText("FlowBA", GLW / 2, 470);
+      x.fillStyle = CYAN; x.fillRect(GLW / 2 - 100, 548, 200, 6);
+      x.font = `700 36px Inter, system-ui, sans-serif`; x.fillText("Votre projet en 3D", GLW / 2, 620);
+      x.fillStyle = "#fff"; x.font = `500 30px Inter, system-ui, sans-serif`; x.fillText("avant de signer la soumission", GLW / 2, 670);
+      if (state.company.trim()) { x.fillStyle = "#93A1B8"; x.font = `500 26px Inter, system-ui, sans-serif`; x.fillText("Proposé par " + state.company.trim(), GLW / 2, 740); }
+      x.fillStyle = YEL; roundRect(x, GLW / 2 - 200, 820, 400, 90, 45); x.fill();
+      x.fillStyle = NAVY; x.font = `52px "Archivo Black", "Arial Black", sans-serif`; x.fillText("flowba.io", GLW / 2, 868);
+      x.restore();
+      return;
+    }
+  }
+  badge(x);
+}
+function stillHud(x) {
+  x.clearRect(0, 0, GLW, GLH);
+  const R = ROOMS[state.room], name = state.client.trim();
+  bigText(x, [name ? `LE PROJET DE ${name.toUpperCase()}` : R.label.toUpperCase() + " EN 3D"], 170, name ? 44 : 60, YEL);
+  boxText(x, `${R.label} · ${fmt(state.w)} × ${fmt(state.d)} · ${fmt(state.h)}`, 250, 26, RED);
+  x.save(); x.fillStyle = "rgba(11,18,32,.9)"; x.fillRect(0, GLH - 120, GLW, 120);
+  x.textBaseline = "middle"; x.fillStyle = "#fff"; x.font = `40px "Archivo Black", "Arial Black", sans-serif`; x.fillText("FlowBA", 36, GLH - 72);
+  x.fillStyle = "#93A1B8"; x.font = `500 22px Inter, system-ui, sans-serif`; x.fillText(state.company.trim() ? "Proposé par " + state.company.trim() : "Votre projet en 3D avant de signer", 36, GLH - 34);
+  x.textAlign = "right"; x.fillStyle = YEL; x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.fillText("flowba.io", GLW - 36, GLH - 60);
+  x.restore();
+}
+
+// ------------------------------------------------------------------ boucle
+let mode = "live", t0 = 0, recT = null;
+function loop(now) {
+  if (mode === "hold") { requestAnimationFrame(loop); return; }
+  if (mode === "live") { controls.update(); setTimeline(99); hudAt(hx, 99, false); }
+  else {
+    const t = recT !== null ? recT : (now - t0) / 1000;
+    setTimeline(t); camAt(t); hudAt(hx, t, true);
+    if (recT === null && t > TL) { mode = "live"; camera.up.set(0, 1, 0); frameCamera(); }
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ------------------------------------------------------------------ export
+const comp = document.createElement("canvas"); comp.width = GLW; comp.height = GLH; const cx = comp.getContext("2d");
+function composite() { cx.drawImage(gl, 0, 0, GLW, GLH); cx.drawImage(hud, 0, 0, GLW, GLH); }
+let lastFile = null;
+function showOut(kind, blob, filename) {
+  lastFile = { blob, filename }; $("out").hidden = false;
+  const url = URL.createObjectURL(blob);
+  $("out-img").hidden = kind !== "img"; $("out-vid").hidden = kind !== "vid";
+  if (kind === "img") { $("out-img").src = url; $("out-title").textContent = "Image 3D prête"; }
+  else { $("out-vid").src = url; $("out-title").textContent = "Vidéo 3D prête"; }
+}
+const slug = () => (ROOMS[state.room].label + "-" + state.w + "x" + state.d).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9.x-]+/g, "-");
+function busy(on, msg) { for (const id of ["play", "shot", "rec"]) $(id).disabled = on; $("status").textContent = msg || ""; }
+
+$("shot").addEventListener("click", () => {
+  if (!readDims()) return;
+  mode = "live"; setTimeline(99); controls.update();
+  // rendu haute définition 1080 x 1920
+  const big = document.createElement("canvas"); big.width = 1080; big.height = 1920; const bx = big.getContext("2d");
+  renderer.setSize(1080, 1920, false); renderer.render(scene, camera); bx.drawImage(gl, 0, 0);
+  renderer.setSize(GLW, GLH, false);
+  stillHud(hx); bx.drawImage(hud, 0, 0, 1080, 1920);
+  big.toBlob((b) => { showOut("img", b, `flowba-3d-${slug()}.png`); $("status").textContent = "Image créée en 1080 × 1920."; }, "image/png");
+});
+$("play").addEventListener("click", () => { if (!readDims()) return; mode = "anim"; recT = null; t0 = performance.now(); });
+$("rec").addEventListener("click", async () => {
+  if (!readDims()) return;
+  const types = ["video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+  const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { $("status").textContent = "Ce navigateur ne peut pas enregistrer de vidéo. Essayez Chrome ou Edge sur ordinateur."; return; }
+  busy(true, "Enregistrement de la vidéo (12 s)… gardez cet onglet ouvert.");
+  $("prog").hidden = false;
+  const stream = comp.captureStream(30); const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 }); const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r));
+  rec.start(250); mode = "anim";
+  const start = performance.now();
+  await new Promise((res) => {
+    function step() {
+      const t = (performance.now() - start) / 1000; recT = Math.min(t, TL);
+      setTimeline(recT); camAt(recT); hudAt(hx, recT, true); renderer.render(scene, camera); composite();
+      $("prog").firstElementChild.style.width = (recT / TL * 100).toFixed(1) + "%";
+      if (t < TL + 0.2) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+  rec.stop(); await done; recT = null; mode = "live"; camera.up.set(0, 1, 0); frameCamera();
+  const ext = type.includes("mp4") ? "mp4" : "webm";
+  showOut("vid", new Blob(chunks, { type: type.split(";")[0] }), `flowba-3d-${slug()}.${ext}`);
+  $("prog").hidden = true; busy(false, `Vidéo créée (${ext.toUpperCase()}, 720 × 1280, 12 s).`);
+});
+async function saveBlob(blob, filename, out) {
+  const dl = await (window.claude && window.claude.use ? window.claude.use("downloads") : null);
+  if (!dl) { // site web autonome : téléchargement direct
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); out.textContent = "Fichier téléchargé : " + filename; return;
+  }
+  try { await dl.save({ filename, data: blob }); out.textContent = "Fichier enregistré."; }
+  catch (e) { out.textContent = e && e.code === "declined" ? "Téléchargement annulé." : "Le téléchargement a échoué. Réessayez."; }
+}
+$("save").addEventListener("click", () => { if (lastFile) saveBlob(lastFile.blob, lastFile.filename, $("status")); });
+function wrapText(x, text, maxW) { const words = text.split(" "), out = []; let line = ""; for (const w of words) { const t = line ? line + " " + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+$("bom-sheet").addEventListener("click", () => {
+  if (!readDims()) return;
+  const WV = 1080, HV = 1920, cv = document.createElement("canvas"); cv.width = WV; cv.height = HV; const x = cv.getContext("2d");
+  x.fillStyle = "#F4F6F9"; x.fillRect(0, 0, WV, HV);
+  // rendu 3D en haut
+  mode = "live"; setTimeline(99); controls.update();
+  renderer.setSize(1080, 1920, false); renderer.render(scene, camera); x.drawImage(gl, 0, 420, 1080, 1500, 0, 120, 1080, 1500 * 0.62); renderer.setSize(GLW, GLH, false);
+  const R = ROOMS[state.room], name = state.client.trim();
+  x.fillStyle = "#0B1220"; x.fillRect(0, 0, WV, 120);
+  x.fillStyle = "#fff"; x.font = `44px "Archivo Black", "Arial Black", sans-serif`; x.textBaseline = "middle"; x.fillText(name ? `Projet de ${name}` : `Votre ${R.label.toLowerCase()} en 3D`, 40, 60);
+  x.textAlign = "right"; x.fillStyle = "#FFD400"; x.font = `600 26px Inter, system-ui, sans-serif`; x.fillText(`${R.label} · ${fmt(state.w)} × ${fmt(state.d)}`, WV - 40, 60); x.textAlign = "left";
+  // grille des produits
+  let y = 120 + 1500 * 0.62 + 30;
+  x.fillStyle = "#0B1220"; x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.fillText("Matériaux et produits", 40, y + 10); y += 50;
+  const items = bomRows.filter((r) => state.photos[rowKey(r)] || ["Plancher", "Comptoir", "Céramique murale"].includes(r.cat) && !/Sous-couche|Plinthes|Coulis/.test(r.name));
+  const cols = 3, cw = (WV - 80 - 2 * 20) / cols, ch = 270;
+  items.slice(0, 9).forEach((r, i) => {
+    const cx0 = 40 + (i % cols) * (cw + 20), cy0 = y + Math.floor(i / cols) * (ch + 16);
+    if (cy0 + ch > HV - 200) return;
+    x.fillStyle = "#fff"; roundRect(x, cx0, cy0, cw, ch, 14); x.fill();
+    const img = state.photos[rowKey(r)] || (r.cat === "Plancher" ? state.tex.floor : r.cat === "Comptoir" ? state.tex.acc : state.tex.tile);
+    x.save(); roundRect(x, cx0 + 10, cy0 + 10, cw - 20, 160, 10); x.clip();
+    if (img) { const sc = Math.max((cw - 20) / img.width, 160 / img.height); const iw = img.width * sc, ih = img.height * sc; x.drawImage(img, cx0 + 10 + (cw - 20 - iw) / 2, cy0 + 10 + (160 - ih) / 2, iw, ih); }
+    else { x.fillStyle = r.cat === "Plancher" ? "#C49A6C" : r.cat === "Comptoir" ? state.acc : state.tile; x.fillRect(cx0 + 10, cy0 + 10, cw - 20, 160); }
+    x.restore();
+    x.fillStyle = "#0B1220"; x.font = `700 22px Inter, system-ui, sans-serif`;
+    wrapText(x, r.name, cw - 24).slice(0, 2).forEach((l, k) => x.fillText(l, cx0 + 12, cy0 + 194 + k * 26));
+    x.fillStyle = "#C2410C"; x.font = `700 21px Inter, system-ui, sans-serif`; x.fillText(r.qty + (r.total ? " · " + money(r.total) : ""), cx0 + 12, cy0 + 250);
+  });
+  if (!items.length) { x.fillStyle = "#5B6470"; x.font = `500 26px Inter, system-ui, sans-serif`; x.fillText("Ajoutez des photos de produits dans la liste de matériel.", 40, y + 40); }
+  if (bomTotals) { x.fillStyle = "#0B1220"; roundRect(x, 40, HV - 190, WV - 80, 70, 14); x.fill(); x.fillStyle = "#fff"; x.font = `600 24px Inter, system-ui, sans-serif`; x.fillText("Matériel estimé, taxes incluses", 64, HV - 155); x.textAlign = "right"; x.fillStyle = "#FFD400"; x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.fillText(money(bomTotals.total), WV - 64, HV - 155); x.textAlign = "left"; }
+  x.fillStyle = "#0B1220"; x.fillRect(0, HV - 100, WV, 100);
+  x.fillStyle = "#fff"; x.font = `38px "Archivo Black", "Arial Black", sans-serif`; x.fillText("FlowBA", 40, HV - 50);
+  x.fillStyle = "#93A1B8"; x.font = `500 22px Inter, system-ui, sans-serif`; x.fillText(state.company.trim() ? "Proposé par " + state.company.trim() : "Votre projet en 3D avant de signer", 230, HV - 50);
+  x.textAlign = "right"; x.fillStyle = "#FFD400"; x.font = `34px "Archivo Black", "Arial Black", sans-serif`; x.fillText("flowba.io", WV - 40, HV - 50);
+  cv.toBlob((b) => { showOut("img", b, `fiche-projet-${slug()}.png`); $("out-title").textContent = "Fiche du projet prête"; $("status").textContent = "Fiche créée : voyez l'aperçu sous les boutons."; $("out").scrollIntoView({ behavior: "smooth", block: "center" }); }, "image/png");
+});
+$("bom-csv").addEventListener("click", () => {
+  const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  const head = [`Projet ${ROOMS[state.room].label} ${fmt(state.w)} x ${fmt(state.d)} x ${fmt(state.h)}` + (state.client.trim() ? " - " + state.client.trim() : ""), "", "", ""];
+  const pf = (v) => v.toFixed(2).replace(".", ",");
+  const lines = [head, ["Catégorie", "Article", "Quantité", "Détail", "Prix unitaire ($)", "Unité de prix", "Total ($)"], ...bomRows.map((r) => [r.cat, r.name, r.qty, r.detail, pf(r.price), r.pu, pf(r.total)]), [],
+    ["", "", "", "", "", "Sous-total", pf(bomTotals.sub)], ["", "", "", "", "", "TPS 5 %", pf(bomTotals.tps)], ["", "", "", "", "", "TVQ 9,975 %", pf(bomTotals.tvq)], ["", "", "", "", "", "Total", pf(bomTotals.total)], [],
+    ["Prix de détail indicatifs au Québec, à remplacer par ceux de vos fournisseurs.", "", "", ""], ["Estimation générée par Studio 3D Flowba (flowba.io). Valider les mesures sur place avant de commander.", "", "", ""]];
+  const csv = "\ufeff" + lines.map((l) => l.map(esc).join(";")).join("\r\n");
+  saveBlob(new Blob([csv], { type: "text/csv" }), `materiel-${slug()}.csv`, $("status"));
+});
+
+// ------------------------------------------------------------------ photo d'inspiration
+const STYLE_KEYS = ["wall", "main", "acc", "tile", "floor", "fixture", "mood"];
+const SW = [["sw-wall", "wall"], ["sw-main", "main"], ["sw-acc", "acc"], ["sw-tile", "tile"], ["sw-floor", "floor"], ["sw-fix", "fixture"], ["sw-mood", "mood"]];
+const versions = { mine: null, insp: null, products: [] };
+const snap = () => { const o = {}; for (const k of STYLE_KEYS) o[k] = state[k]; o.tex = Object.assign({}, state.tex); return o; };
+function applySnap(o) { for (const k of STYLE_KEYS) state[k] = o[k]; state.tex = Object.assign({}, o.tex); syncSwatches(); rebuild(false); }
+function syncSwatches() {
+  for (const [id, key] of SW) {
+    const box = $(id); if (!box) continue;
+    for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", !state.tex[key] && b.dataset.v === state[key]);
+    const c = box.querySelector("input[type=color]"); if (c && /^#[0-9a-f]{6}$/i.test(state[key])) c.value = state[key];
+    const up = box.querySelector(".up"); if (up) up.classList.toggle("on", !!state.tex[key]);
+  }
+}
+const isHex = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+const hexOf = (r, g, b) => "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+function localStyle(img) {
+  // analyse locale des couleurs (sans Claude) : k-moyennes sur une vignette
+  const c = document.createElement("canvas"), N = 64; c.width = N; c.height = N; const x = c.getContext("2d");
+  x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, px = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2], Math.floor(i / 4 / N)]);
+  let cs = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.99].map((f) => px[Math.floor(f * (px.length - 1))].slice(0, 3));
+  let groups;
+  for (let it = 0; it < 8; it++) {
+    groups = cs.map(() => []);
+    for (const p of px) { let bi = 0, bd = 1e9; cs.forEach((q, j) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < bd) { bd = dd; bi = j; } }); groups[bi].push(p); }
+    cs = groups.map((g, j) => g.length ? [0, 1, 2].map((k) => g.reduce((a, p) => a + p[k], 0) / g.length) : cs[j]);
+  }
+  const info = cs.map((q, j) => { const col = new THREE.Color(hexOf(...q)), hsl = {}; col.getHSL(hsl); const rows = groups[j].map((p) => p[3]); const ym = rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length / N : 0.5; return { hex: hexOf(...q), n: groups[j].length, ...hsl, ym }; }).filter((i) => i.n > 20);
+  const byL = [...info].sort((a, b) => b.l - a.l);
+  const wall = byL[0], floorC = [...info].sort((a, b) => b.ym - a.ym)[0];
+  const rest = info.filter((i) => i !== wall && i !== floorC).sort((a, b) => (b.s + 0.05) * Math.sqrt(b.n) - (a.s + 0.05) * Math.sqrt(a.n));
+  const main = rest[0] || wall, acc = rest[1] || byL[1] || wall;
+  const fh = floorC, warm = fh.h > 0.02 && fh.h < 0.14 && fh.s > 0.2;
+  const floor = warm ? (fh.l < 0.35 ? "walnut" : "oak") : fh.s < 0.12 && fh.l < 0.7 ? "concrete" : "tile";
+  const lum = info.reduce((a, i) => a + i.l * i.n, 0) / info.reduce((a, i) => a + i.n, 0);
+  const warmth = info.reduce((a, i) => a + ((i.h < 0.15 || i.h > 0.95) ? i.n * i.s : 0), 0) / info.reduce((a, i) => a + i.n, 0);
+  return { wall: wall.hex, main: main.hex, acc: acc.hex, tile: byL[1] ? byL[1].hex : wall.hex, floor, fixture: state.fixture, mood: lum < 0.3 ? "soiree" : warmth > 0.25 ? "chaleureuse" : "jour", style: "Couleurs relevées automatiquement sur la photo", products: [] };
+}
+// Analyse détaillée : dans Claude (capacité intégrée) ou, sur le site autonome, via le fichier PHP du serveur
+const AI_ENDPOINT = "api/analyse.php";
+async function shrinkImage(file, max = 1568) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), "image/jpeg", 0.85));
+}
+async function serverStyle(file) {
+  if (window.claude) return null;
+  const small = await shrinkImage(file).catch(() => file);
+  const fd = new FormData(); fd.append("image", small, "photo.jpg"); fd.append("room", ROOMS[state.room].label);
+  const r = await fetch(AI_ENDPOINT, { method: "POST", body: fd });
+  if (!r.ok) return null;
+  const j = await r.json(); return j && typeof j === "object" && !j.error ? j : null;
+}
+async function claudeStyle(file) {
+  const sample = window.claude && window.claude.use ? await window.claude.use("sample") : null;
+  if (!sample) return serverStyle(file).catch(() => null);
+  const lim = await sample.limits().catch(() => null);
+  if (!lim || !lim.images) return null;
+  const prompt = `Tu es designer d'intérieur au Québec. La photo jointe montre une pièce que le client aime. Le client veut reproduire ce style dans sa propre pièce (${ROOMS[state.room].label.toLowerCase()}).
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de cette forme :
+{"wall":"#RRGGBB","main":"#RRGGBB","acc":"#RRGGBB","tile":"#RRGGBB","floor":"oak|walnut|concrete|tile","fixture":"cone|globe|laiton|aucun","mood":"jour|chaleureuse|soiree","style":"une phrase en français qui résume le style","products":[{"article":"nom court en français","description":"ce qu'on voit : matière, couleur, forme"}]}
+Règles : wall = couleur des murs ; main = armoires ou meuble principal (vanité, canapé, lit) ; acc = comptoir, dessus ou accents textiles ; tile = céramique murale ou dosseret ; floor = le type le plus proche ; fixture = le luminaire le plus proche (cone = suspension conique foncée, globe = boule claire, laiton = cylindre doré) ; mood = ambiance lumineuse. products : 3 à 8 produits visibles et utiles pour la soumission (luminaires, robinetterie, poignées, comptoir, céramique, miroir, douche, toilette, électroménagers, meubles).`;
+  const out = await sample.json(prompt, { images: [file], modelTier: "default" });
+  return out && typeof out === "object" ? out : null;
+}
+$("insp-file").addEventListener("change", async () => {
+  const inp = $("insp-file"), f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  const st = $("insp-status");
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { st.textContent = "Choisissez une photo JPG, PNG ou WebP."; return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = async () => {
+    $("insp-img").src = url; $("insp-img").hidden = false;
+    if (!versions.mine) versions.mine = snap();
+    st.textContent = "Analyse de la photo en cours… (quelques secondes)"; $("insp-lab").setAttribute("aria-busy", "true");
+    let res = null, by = "Claude";
+    try { res = await claudeStyle(f); } catch (e) { res = null; }
+    if (!res) { res = localStyle(img); by = "auto"; }
+    const cur = snap(), next = { tex: {} };
+    next.wall = isHex(res.wall) ? res.wall : cur.wall; next.main = isHex(res.main) ? res.main : cur.main; next.acc = isHex(res.acc) ? res.acc : cur.acc; next.tile = isHex(res.tile) ? res.tile : cur.tile;
+    next.floor = FLOORS.some((x) => x[1] === res.floor) ? res.floor : cur.floor;
+    next.fixture = FIXTURES.some((x) => x[1] === res.fixture) ? res.fixture : cur.fixture;
+    next.mood = MOODS_L.some((x) => x[1] === res.mood) ? res.mood : cur.mood;
+    versions.insp = next; versions.products = Array.isArray(res.products) ? res.products.slice(0, 8) : [];
+    applySnap(next);
+    $("vers").hidden = false; $("v-insp").setAttribute("aria-pressed", "true"); $("v-mine").setAttribute("aria-pressed", "false");
+    const list = $("insp-list"); list.textContent = "";
+    const head = document.createElement("li"); head.textContent = typeof res.style === "string" ? res.style.slice(0, 200) : ""; if (head.textContent) list.appendChild(head);
+    for (const p of versions.products) { if (!p || typeof p.article !== "string") continue; const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = p.article.slice(0, 60); li.append(b, " : " + String(p.description || "").slice(0, 160)); list.appendChild(li); }
+    list.hidden = !list.children.length;
+    st.textContent = by === "Claude" ? "Le style de la photo est appliqué à vos mesures. Produits repérés ci-dessous." : "Les couleurs de la photo sont appliquées. Vous pouvez les ajuster à l'étape 4.";
+    for (const b of $("styles").children) b.setAttribute("aria-pressed", "false");
+    $("insp-lab").removeAttribute("aria-busy");
+  };
+  img.onerror = () => { st.textContent = "Impossible de lire cette image."; };
+  img.src = url;
+});
+$("v-mine").addEventListener("click", () => { if (!versions.mine) return; versions.insp = versions.insp && $("v-insp").getAttribute("aria-pressed") === "true" ? snap() : versions.insp; applySnap(versions.mine); $("v-mine").setAttribute("aria-pressed", "true"); $("v-insp").setAttribute("aria-pressed", "false"); });
+$("v-insp").addEventListener("click", () => { if (!versions.insp) return; if ($("v-mine").getAttribute("aria-pressed") === "true") versions.mine = snap(); applySnap(versions.insp); $("v-insp").setAttribute("aria-pressed", "true"); $("v-mine").setAttribute("aria-pressed", "false"); });
+
+// ------------------------------------------------------------------ styles prêts à l'emploi
+const STYLES = [
+  ["Moderne blanc", { wall: "#EFEBE4", main: "#F4F2EE", acc: "#F5F4F0", tile: "#F7F7F5", floor: "oak", fixture: "cone", mood: "jour" }],
+  ["Scandinave bois", { wall: "#EFEBE4", main: "#B98A5E", acc: "#F5F4F0", tile: "#F7F7F5", floor: "oak", fixture: "globe", mood: "jour" }],
+  ["Vert sauge", { wall: "#EFEBE4", main: "#8FA58C", acc: "#C49A6C", tile: "#F7F7F5", floor: "oak", fixture: "laiton", mood: "chaleureuse" }],
+  ["Chic marine", { wall: "#D9DCDF", main: "#26344F", acc: "#F5F4F0", tile: "#D5D7D9", floor: "walnut", fixture: "laiton", mood: "chaleureuse" }],
+  ["Industriel", { wall: "#D9DCDF", main: "#22252A", acc: "#C49A6C", tile: "#D5D7D9", floor: "concrete", fixture: "cone", mood: "jour" }],
+];
+function buildStyles() {
+  const box = $("styles");
+  for (const [name, st] of STYLES) {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    const pal = document.createElement("span"); pal.className = "pal";
+    for (const c of [st.wall, st.main, st.acc, st.floor === "walnut" ? "#6E4A32" : st.floor === "concrete" ? "#B9BBBC" : "#C49A6C"]) { const i = document.createElement("i"); i.style.background = c; pal.appendChild(i); }
+    b.append(pal, name);
+    b.addEventListener("click", () => {
+      for (const o of box.children) o.setAttribute("aria-pressed", o === b);
+      applySnap(Object.assign({ tex: {} }, st));
+    });
+    box.appendChild(b);
+  }
+}
+// ------------------------------------------------------------------ étapes
+let step = 1;
+function goStep(n) {
+  if (n > 2 && !readDims()) n = 2;
+  step = Math.max(1, Math.min(5, n));
+  for (const sec of document.querySelectorAll(".step")) sec.hidden = +sec.dataset.step !== step;
+  for (const b of document.querySelectorAll("#steps button")) { const k = +b.dataset.go; if (k === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("done", k < step); }
+  $("prev").hidden = step === 1; $("next").hidden = step === 5;
+  $("next").textContent = step === 4 ? "Voir le résultat →" : "Suivant →";
+  $("bom").hidden = step !== 5;
+  if (step >= 2) rebuild(false);
+  const f = $("form"); if (f.getBoundingClientRect().top < 0) f.scrollIntoView({ block: "start" });
+}
+$("steps").addEventListener("click", (e) => { const b = e.target.closest("button[data-go]"); if (b) goStep(+b.dataset.go); });
+$("prev").addEventListener("click", () => goStep(step - 1));
+$("next").addEventListener("click", () => goStep(step + 1));
+$("to-bom").addEventListener("click", () => $("bom").scrollIntoView({ behavior: "smooth", block: "start" }));
+$("u-pi").addEventListener("click", () => { readDims(); state.unit = "pi"; setDimInputs(); renderBom(); });
+$("u-m").addEventListener("click", () => { readDims(); state.unit = "m"; setDimInputs(); renderBom(); });
+
+// ------------------------------------------------------------------ démarrage
+buildRooms(); buildStyles(); setDimInputs();
+// site protégé par code : le serveur indique l'entreprise du client connecté
+if (window.FLOWBA_CLIENT && typeof window.FLOWBA_CLIENT.company === "string") {
+  state.company = window.FLOWBA_CLIENT.company.slice(0, 32); $("company").value = state.company; $("logout").hidden = false;
+}
+swatches("sw-wall", WALLS, "wall"); swatches("sw-main", MAINS, "main", false, true); swatches("sw-acc", ACCS, "acc", false, true); swatches("sw-floor", FLOORS, "floor", true, true);
+swatches("sw-tile", TILES, "tile", false, true);
+swatches("sw-fix", FIXTURES, "fixture", true); swatches("sw-mood", MOODS_L, "mood", true);
+for (const id of ["w", "d", "h"]) $(id).addEventListener("change", () => rebuild(true));
+presets("fl-pre", [["Planche 19 × 122", 19, 122, 8], ["Céramique 30 × 60", 30, 60, 8], ["Céramique 60 × 60", 60, 60, 4], ["Céramique 30 × 30", 30, 30, 11], ["Vinyle 18 × 122", 18, 122, 10]], "fl-a", "fl-b", "fl-box");
+presets("wt-pre", [["Métro 7,5 × 15", 7.5, 15, 44], ["Métro 7,5 × 30", 7.5, 30, 40], ["30 × 60", 30, 60, 8], ["Mosaïque 30 × 30", 30, 30, 10]], "wt-a", "wt-b", "wt-box");
+for (const id of ["fl-a", "fl-b", "fl-w", "fl-box", "wt-a", "wt-b", "wt-w", "wt-box"]) $(id).addEventListener("input", renderBom);
+$("client").addEventListener("input", () => (state.client = $("client").value));
+$("company").addEventListener("input", () => (state.company = $("company").value));
+rebuild(true);
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(loop));
+window.__studio = { state, rebuild, setTimeline, camAt, hudAt, hx, renderer, scene, camera, stillHud, ROOMS, frameCamera, set mode(v) { mode = v; } };
+})();
+</script>
+
+</body>
+</html>
