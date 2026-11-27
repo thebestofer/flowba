@@ -82,6 +82,16 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .out .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .prog { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .prog i { display: block; height: 100%; width: 0; background: var(--yellow); }
+.insp { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.insp-up { position: relative; display: inline-flex; align-items: center; }
+.insp-up input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.insp-up:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.insp img { width: 120px; height: 80px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.vers { display: flex; gap: 8px; flex-wrap: wrap; }
+.vers .chip { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 600 13px var(--body); cursor: pointer; }
+.vers .chip[aria-pressed="true"] { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
+.insp-list { margin: 0; padding-left: 18px; color: var(--fg); font-size: 13px; display: grid; gap: 4px; }
+.insp-list b { color: var(--cyan); font-weight: 600; }
 .bom { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 24px; display: grid; gap: 16px; min-width: 0; }
 .bom h2 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 0; }
 .bom-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -125,6 +135,21 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
       <fieldset>
         <legend>Pièce</legend>
         <div class="rooms" id="rooms"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Photo d'inspiration</legend>
+        <p class="sub" style="margin:0">Chargez la photo d'une pièce que vous aimez : son style (couleurs, matériaux, luminaires, ambiance) est appliqué à vos mesures. Votre version reste gardée pour comparer.</p>
+        <div class="insp">
+          <label class="btn ghost insp-up" id="insp-lab">Charger une photo<input id="insp-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <img id="insp-img" alt="Photo d'inspiration" hidden>
+        </div>
+        <div class="vers" id="vers" hidden>
+          <button type="button" class="chip" id="v-mine" aria-pressed="false">Ma version</button>
+          <button type="button" class="chip" id="v-insp" aria-pressed="true">Version inspiration</button>
+        </div>
+        <p class="status" id="insp-status" role="status"></p>
+        <ul class="insp-list" id="insp-list" hidden></ul>
       </fieldset>
 
       <fieldset>
@@ -1018,6 +1043,90 @@ $("bom-csv").addEventListener("click", () => {
   const csv = "\ufeff" + lines.map((l) => l.map(esc).join(";")).join("\r\n");
   saveBlob(new Blob([csv], { type: "text/csv" }), `materiel-${slug()}.csv`, $("status"));
 });
+
+// ------------------------------------------------------------------ photo d'inspiration
+const STYLE_KEYS = ["wall", "main", "acc", "tile", "floor", "fixture", "mood"];
+const SW = [["sw-wall", "wall"], ["sw-main", "main"], ["sw-acc", "acc"], ["sw-tile", "tile"], ["sw-floor", "floor"], ["sw-fix", "fixture"], ["sw-mood", "mood"]];
+const versions = { mine: null, insp: null, products: [] };
+const snap = () => { const o = {}; for (const k of STYLE_KEYS) o[k] = state[k]; o.tex = Object.assign({}, state.tex); return o; };
+function applySnap(o) { for (const k of STYLE_KEYS) state[k] = o[k]; state.tex = Object.assign({}, o.tex); syncSwatches(); rebuild(false); }
+function syncSwatches() {
+  for (const [id, key] of SW) {
+    const box = $(id); if (!box) continue;
+    for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", !state.tex[key] && b.dataset.v === state[key]);
+    const c = box.querySelector("input[type=color]"); if (c && /^#[0-9a-f]{6}$/i.test(state[key])) c.value = state[key];
+    const up = box.querySelector(".up"); if (up) up.classList.toggle("on", !!state.tex[key]);
+  }
+}
+const isHex = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+const hexOf = (r, g, b) => "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+function localStyle(img) {
+  // analyse locale des couleurs (sans Claude) : k-moyennes sur une vignette
+  const c = document.createElement("canvas"), N = 64; c.width = N; c.height = N; const x = c.getContext("2d");
+  x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, px = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2], Math.floor(i / 4 / N)]);
+  let cs = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.99].map((f) => px[Math.floor(f * (px.length - 1))].slice(0, 3));
+  let groups;
+  for (let it = 0; it < 8; it++) {
+    groups = cs.map(() => []);
+    for (const p of px) { let bi = 0, bd = 1e9; cs.forEach((q, j) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < bd) { bd = dd; bi = j; } }); groups[bi].push(p); }
+    cs = groups.map((g, j) => g.length ? [0, 1, 2].map((k) => g.reduce((a, p) => a + p[k], 0) / g.length) : cs[j]);
+  }
+  const info = cs.map((q, j) => { const col = new THREE.Color(hexOf(...q)), hsl = {}; col.getHSL(hsl); const rows = groups[j].map((p) => p[3]); const ym = rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length / N : 0.5; return { hex: hexOf(...q), n: groups[j].length, ...hsl, ym }; }).filter((i) => i.n > 20);
+  const byL = [...info].sort((a, b) => b.l - a.l);
+  const wall = byL[0], floorC = [...info].sort((a, b) => b.ym - a.ym)[0];
+  const rest = info.filter((i) => i !== wall && i !== floorC).sort((a, b) => (b.s + 0.05) * Math.sqrt(b.n) - (a.s + 0.05) * Math.sqrt(a.n));
+  const main = rest[0] || wall, acc = rest[1] || byL[1] || wall;
+  const fh = floorC, warm = fh.h > 0.02 && fh.h < 0.14 && fh.s > 0.2;
+  const floor = warm ? (fh.l < 0.35 ? "walnut" : "oak") : fh.s < 0.12 && fh.l < 0.7 ? "concrete" : "tile";
+  const lum = info.reduce((a, i) => a + i.l * i.n, 0) / info.reduce((a, i) => a + i.n, 0);
+  const warmth = info.reduce((a, i) => a + ((i.h < 0.15 || i.h > 0.95) ? i.n * i.s : 0), 0) / info.reduce((a, i) => a + i.n, 0);
+  return { wall: wall.hex, main: main.hex, acc: acc.hex, tile: byL[1] ? byL[1].hex : wall.hex, floor, fixture: state.fixture, mood: lum < 0.3 ? "soiree" : warmth > 0.25 ? "chaleureuse" : "jour", style: "Couleurs relevées automatiquement sur la photo", products: [] };
+}
+async function claudeStyle(file) {
+  const sample = window.claude && window.claude.use ? await window.claude.use("sample") : null;
+  if (!sample) return null;
+  const lim = await sample.limits().catch(() => null);
+  if (!lim || !lim.images) return null;
+  const prompt = `Tu es designer d'intérieur au Québec. La photo jointe montre une pièce que le client aime. Le client veut reproduire ce style dans sa propre pièce (${ROOMS[state.room].label.toLowerCase()}).
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de cette forme :
+{"wall":"#RRGGBB","main":"#RRGGBB","acc":"#RRGGBB","tile":"#RRGGBB","floor":"oak|walnut|concrete|tile","fixture":"cone|globe|laiton|aucun","mood":"jour|chaleureuse|soiree","style":"une phrase en français qui résume le style","products":[{"article":"nom court en français","description":"ce qu'on voit : matière, couleur, forme"}]}
+Règles : wall = couleur des murs ; main = armoires ou meuble principal (vanité, canapé, lit) ; acc = comptoir, dessus ou accents textiles ; tile = céramique murale ou dosseret ; floor = le type le plus proche ; fixture = le luminaire le plus proche (cone = suspension conique foncée, globe = boule claire, laiton = cylindre doré) ; mood = ambiance lumineuse. products : 3 à 8 produits visibles et utiles pour la soumission (luminaires, robinetterie, poignées, comptoir, céramique, miroir, douche, toilette, électroménagers, meubles).`;
+  const out = await sample.json(prompt, { images: [file], modelTier: "default" });
+  return out && typeof out === "object" ? out : null;
+}
+$("insp-file").addEventListener("change", async () => {
+  const inp = $("insp-file"), f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  const st = $("insp-status");
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { st.textContent = "Choisissez une photo JPG, PNG ou WebP."; return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = async () => {
+    $("insp-img").src = url; $("insp-img").hidden = false;
+    if (!versions.mine) versions.mine = snap();
+    st.textContent = "Analyse du style de la photo…"; $("insp-lab").setAttribute("aria-busy", "true");
+    let res = null, by = "Claude";
+    try { res = await claudeStyle(f); } catch (e) { res = null; if (e && e.code === "not_granted") st.textContent = "Analyse par Claude refusée : analyse des couleurs seulement."; }
+    if (!res) { res = localStyle(img); by = "auto"; }
+    const cur = snap(), next = { tex: {} };
+    next.wall = isHex(res.wall) ? res.wall : cur.wall; next.main = isHex(res.main) ? res.main : cur.main; next.acc = isHex(res.acc) ? res.acc : cur.acc; next.tile = isHex(res.tile) ? res.tile : cur.tile;
+    next.floor = FLOORS.some((x) => x[1] === res.floor) ? res.floor : cur.floor;
+    next.fixture = FIXTURES.some((x) => x[1] === res.fixture) ? res.fixture : cur.fixture;
+    next.mood = MOODS_L.some((x) => x[1] === res.mood) ? res.mood : cur.mood;
+    versions.insp = next; versions.products = Array.isArray(res.products) ? res.products.slice(0, 8) : [];
+    applySnap(next);
+    $("vers").hidden = false; $("v-insp").setAttribute("aria-pressed", "true"); $("v-mine").setAttribute("aria-pressed", "false");
+    const list = $("insp-list"); list.textContent = "";
+    const head = document.createElement("li"); head.textContent = typeof res.style === "string" ? res.style.slice(0, 200) : ""; if (head.textContent) list.appendChild(head);
+    for (const p of versions.products) { if (!p || typeof p.article !== "string") continue; const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = p.article.slice(0, 60); li.append(b, " : " + String(p.description || "").slice(0, 160)); list.appendChild(li); }
+    list.hidden = !list.children.length;
+    st.textContent = by === "Claude" ? "Style appliqué à vos mesures. Produits repérés ci-dessous." : "Style appliqué (couleurs relevées automatiquement). Ajustez les matériaux au besoin.";
+    $("insp-lab").removeAttribute("aria-busy");
+  };
+  img.onerror = () => { st.textContent = "Impossible de lire cette image."; };
+  img.src = url;
+});
+$("v-mine").addEventListener("click", () => { if (!versions.mine) return; versions.insp = versions.insp && $("v-insp").getAttribute("aria-pressed") === "true" ? snap() : versions.insp; applySnap(versions.mine); $("v-mine").setAttribute("aria-pressed", "true"); $("v-insp").setAttribute("aria-pressed", "false"); });
+$("v-insp").addEventListener("click", () => { if (!versions.insp) return; if ($("v-mine").getAttribute("aria-pressed") === "true") versions.mine = snap(); applySnap(versions.insp); $("v-insp").setAttribute("aria-pressed", "true"); $("v-mine").setAttribute("aria-pressed", "false"); });
 
 // ------------------------------------------------------------------ démarrage
 buildRooms();
