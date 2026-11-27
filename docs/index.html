@@ -57,6 +57,10 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .sw button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
 .sw button[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--bg) inset; }
 .sw .chip { width: auto; height: 32px; border-radius: 8px; padding: 0 10px; color: var(--fg); background: var(--bg); font: 600 13px var(--body); }
+.sw .up { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px dashed var(--muted); color: var(--fg); font: 600 13px var(--body); cursor: pointer; }
+.sw .up.on { border: 2px solid var(--cyan); color: var(--cyan); }
+.sw .up input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sw .up:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .sw input[type=color] { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 2px; cursor: pointer; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 420px) { .two { grid-template-columns: minmax(0, 1fr); } }
@@ -108,11 +112,18 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
       </fieldset>
 
       <fieldset>
-        <legend>Couleurs</legend>
+        <legend>Couleurs et matériaux</legend>
+        <p class="sub" style="margin:0">Choisissez une couleur, ou chargez la photo d'un échantillon (bois, quartz, céramique…).</p>
         <div class="row"><span>Murs</span><div class="sw" id="sw-wall"></div></div>
         <div class="row"><span id="lbl-main">Armoires</span><div class="sw" id="sw-main"></div></div>
         <div class="row"><span id="lbl-acc">Comptoir</span><div class="sw" id="sw-acc"></div></div>
         <div class="row"><span>Plancher</span><div class="sw" id="sw-floor"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lumières</legend>
+        <div class="row"><span>Luminaires</span><div class="sw" id="sw-fix"></div></div>
+        <div class="row"><span>Ambiance</span><div class="sw" id="sw-mood"></div></div>
       </fieldset>
 
       <fieldset>
@@ -166,9 +177,16 @@ const ROOMS = {
 const WALLS = [["Blanc chaud", "#EFEBE4"], ["Gris perle", "#D9DCDF"], ["Greige", "#D6CCBE"], ["Bleu brume", "#C9D6E0"], ["Vert sauge", "#C7D1BF"], ["Terracotta", "#D9A58A"]];
 const MAINS = [["Blanc", "#F4F2EE"], ["Vert sauge", "#8FA58C"], ["Bleu marine", "#26344F"], ["Gris ardoise", "#5B6470"], ["Noyer", "#7A5236"], ["Noir mat", "#22252A"]];
 const ACCS  = [["Quartz blanc", "#F5F4F0"], ["Marbre gris", "#C9CACB"], ["Bois chêne", "#C49A6C"], ["Noir", "#1C1D20"], ["Laiton", "#C8A44D"], ["Corail", "#E4572E"]];
+const FIXTURES = [["Cône noir", "cone"], ["Globe blanc", "globe"], ["Cylindre laiton", "laiton"], ["Aucun", "aucun"]];
+const MOODS_L = [["Lumière du jour", "jour"], ["Chaleureuse", "chaleureuse"], ["Soirée", "soiree"]];
+const MOODS = {
+  jour:        { bg: "#E9EDF2", hemi: 0.42, sun: 0.8,  sunC: "#FFF1DC", fill: 0.45, lamp: 1.2, glass: "#CFE6FF", gI: 0.9,  pts: 0,   exp: 0.95 },
+  chaleureuse: { bg: "#EFE4D6", hemi: 0.3,  sun: 0.5,  sunC: "#FFD2A1", fill: 0.75, lamp: 2.4, glass: "#F6D9B5", gI: 0.6,  pts: 0.55, exp: 1.0 },
+  soiree:      { bg: "#141B2A", hemi: 0.1,  sun: 0.06, sunC: "#9DB4FF", fill: 0.35, lamp: 4.0, glass: "#22304F", gI: 0.5,  pts: 1.2, exp: 1.15 },
+};
 const FLOORS = [["Chêne clair", "oak"], ["Noyer foncé", "walnut"], ["Béton", "concrete"], ["Céramique", "tile"]];
 
-const state = { room: "cuisine", w: 4.2, d: 3.4, h: 2.6, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", client: "", company: "" };
+const state = { room: "cuisine", w: 4.2, d: 3.4, h: 2.6, wall: WALLS[0][1], main: MAINS[0][1], acc: ACCS[0][1], floor: "oak", fixture: "cone", mood: "jour", tex: {}, client: "", company: "" };
 
 // ------------------------------------------------------------------ interface
 function buildRooms() {
@@ -186,9 +204,10 @@ function buildRooms() {
     box.appendChild(b);
   }
 }
-function swatches(id, list, key, isFloor) {
+function swatches(id, list, key, isFloor, upload) {
   const box = $(id);
-  const set = (v) => { state[key] = v; for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", o.dataset.v === v); rebuild(false); };
+  let up = null;
+  const set = (v) => { state[key] = v; delete state.tex[key]; if (up) up.classList.remove("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", o.dataset.v === v); rebuild(false); };
   for (const [name, v] of list) {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.v = v; b.title = name; b.setAttribute("aria-label", name);
@@ -200,8 +219,21 @@ function swatches(id, list, key, isFloor) {
   if (!isFloor) {
     const c = document.createElement("input");
     c.type = "color"; c.id = id + "-custom"; c.value = state[key]; c.title = "Couleur sur mesure"; c.setAttribute("aria-label", "Couleur sur mesure");
-    c.addEventListener("input", () => { state[key] = c.value; for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); rebuild(false); });
+    c.addEventListener("input", () => { state[key] = c.value; delete state.tex[key]; if (up) up.classList.remove("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); rebuild(false); });
     box.appendChild(c);
+  }
+  if (upload) {
+    up = document.createElement("label"); up.className = "up"; up.title = "Charger la photo d'un échantillon";
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = id + "-photo";
+    up.append("Photo", inp); box.appendChild(up);
+    inp.addEventListener("change", () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (!f.type.startsWith("image/")) { $("status").textContent = "Ce fichier n'est pas une image. Choisissez une photo JPG ou PNG."; return; }
+      const img = new Image();
+      img.onload = () => { state.tex[key] = img; up.classList.add("on"); for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", "false"); $("status").textContent = "Photo appliquée : " + f.name; rebuild(false); };
+      img.onerror = () => { $("status").textContent = "Impossible de lire cette image. Essayez un JPG ou un PNG."; };
+      img.src = URL.createObjectURL(f); inp.value = "";
+    });
   }
 }
 function readDims() {
@@ -233,7 +265,8 @@ const controls = new THREE.OrbitControls(camera, hud);
 hud.style.pointerEvents = "auto";
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 1.5; controls.maxDistance = 25;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a894, 0.42));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb9a894, 0.42); scene.add(hemi);
+let spots = [];   // positions des ampoules (luminaires, lampes)
 const sun = new THREE.DirectionalLight(0xfff1dc, 0.8);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
@@ -285,20 +318,46 @@ function cyl(g, x, y0, y1, z, r, m, seg = 24) {
 }
 function group(start) { const g = new THREE.Group(); g.userData.start = start; room.add(g); pops.push(g); return g; }
 
+function photoTex(key, rx = 1, ry = 1) {
+  const img = state.tex[key]; if (!img) return null;
+  const t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t;
+}
+function matFor(key, hex, rough, darker) {
+  const t = photoTex(key);
+  if (!t) return std(darker ? shade(hex, -0.06) : hex, rough);
+  return new THREE.MeshStandardMaterial({ map: t, color: darker ? 0xdddddd : 0xffffff, roughness: rough });
+}
+function fixture(g, x, z, H, M) {
+  const st = state.fixture; if (st === "aucun") return;
+  const y = Math.min(1.95, H - 0.6);
+  cyl(g, x, y + 0.1, H, z, 0.004, M.black, 6);
+  if (st === "cone") {
+    const sh = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.2, 24, 1, true), std("#1E1E1E", 0.4, 0.6, { side: THREE.DoubleSide })); sh.position.set(x, y, z); g.add(sh);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M.lamp); b.position.set(x, y - 0.09, z); g.add(b);
+  } else if (st === "globe") {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 16), std("#FFF8EE", 0.3, 0, { emissive: C("#FFE2B8"), emissiveIntensity: M.lamp.emissiveIntensity * 0.8 })); b.position.set(x, y - 0.04, z); g.add(b);
+  } else {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 24, 1, true), std("#C8A44D", 0.3, 0.8, { side: THREE.DoubleSide })); sh.position.set(x, y, z); g.add(sh);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), M.lamp); b.position.set(x, y - 0.12, z); g.add(b);
+  }
+  spots.push([x, y - 0.2, z]);
+}
 function rebuild(reframe) {
   if (!readDims()) return;
   scene.remove(room); room.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   room = new THREE.Group(); scene.add(room); pops = [];
   const { w: W, d: D, h: H } = state;
+  const MO = MOODS[state.mood]; spots = [];
   const M = {
-    wall: std(state.wall, 0.95), main: std(state.main, 0.45), body: std(shade(state.main, -0.06), 0.6),
-    acc: std(state.acc, 0.25), black: std("#1A1B1E", 0.4), steel: std("#D3D6DA", 0.35, 0.25), handle: std("#2B2B2B", 0.4, 0.2),
-    glass: std("#CFE6FF", 0.05, 0, { emissive: C("#CFE6FF"), emissiveIntensity: 0.9 }), white: std("#F7F7F5", 0.3),
+    wall: std(state.wall, 0.95), main: matFor("main", state.main, 0.45), body: matFor("main", state.main, 0.6, true),
+    acc: matFor("acc", state.acc, 0.25), black: std("#1A1B1E", 0.4), steel: std("#D3D6DA", 0.35, 0.25), handle: std("#2B2B2B", 0.4, 0.2),
+    glass: std(MO.glass, 0.05, 0, { emissive: C(MO.glass), emissiveIntensity: MO.gI }), white: std("#F7F7F5", 0.3),
     wood: std("#B07F55", 0.55), plant: std("#4E7A45", 0.7), pot: std("#D8CFC2", 0.8), fabric: std(shade(state.wall, -0.25), 0.9),
-    lamp: std("#FFE9C7", 0.4, 0, { emissive: C("#FFD9A8"), emissiveIntensity: 1.2 }), mirror: std("#DCE6EE", 0.08, 0.2, { emissive: C("#B8C8D6"), emissiveIntensity: 0.25 }),
+    lamp: std("#FFE9C7", 0.4, 0, { emissive: C("#FFD9A8"), emissiveIntensity: MO.lamp }), mirror: std("#DCE6EE", 0.08, 0.2, { emissive: C("#B8C8D6"), emissiveIntensity: 0.25 }),
   };
   // plancher
-  const ft = floorTexture(state.floor); ft.repeat.set(W / 1.6, D / 1.6);
+  const ft = photoTex("floor", W / 1.2, D / 1.2) || floorTexture(state.floor); if (!state.tex.floor) ft.repeat.set(W / 1.6, D / 1.6);
   const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: state.floor === "tile" ? 0.45 : 0.8 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(W / 2, 0, D / 2); fl.receiveShadow = true; room.add(fl);
   const plinth = std("#DADDE2", 0.9); box(room, -0.15, W, -0.07, -0.006, 0, D + 0.02, plinth, false);
@@ -312,7 +371,13 @@ function rebuild(reframe) {
   box(walls, wx - 0.015, wx + 0.015, H * 0.42, H * 0.85, 0, 0.025, M.black, false);
   box(walls, wx - ww / 2, wx + ww / 2, H * 0.635 - 0.015, H * 0.635 + 0.015, 0, 0.025, M.black, false);
   const B = { W, D, H, M, wx };
+  const before = spots.length;
   ({ cuisine: kitchen, sdb: bathroom, chambre: bedroom, salon: living, bureau: office })[state.room](B);
+  if (state.room !== "cuisine" || spots.length === before) { const g = group(0.75); fixture(g, W / 2 + 0.2, D * 0.5, H, M); }
+  // ambiance
+  scene.background = new THREE.Color(MO.bg); hemi.intensity = MO.hemi; sun.intensity = MO.sun; sun.color.set(MO.sunC);
+  fill.intensity = MO.fill; renderer.toneMappingExposure = MO.exp;
+  if (MO.pts > 0) for (const [x, y, z] of spots) { const pl = new THREE.PointLight(0xffc98a, MO.pts, 4.5, 2); pl.position.set(x, y, z); room.add(pl); }
   // lumières
   sun.position.set(W * 0.15, H * 3.2, D * 2.4); sun.target.position.set(W / 2, 0, D / 2);
   const s = Math.max(W, D) * 0.9; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix();
@@ -386,9 +451,7 @@ function kitchen({ W, D, H, M, wx }) {
     }
     for (let i = 0; i < 3; i++) {
       const lx = ix0 + (i + 0.5) * (ix1 - ix0) / 3, lz = iz0 + id / 2; const l = group(0.7 + i * 0.04);
-      cyl(l, lx, 1.95, H, lz, 0.004, M.black, 6);
-      const sh = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.2, 24, 1, true), std("#1E1E1E", 0.4, 0.6, { side: THREE.DoubleSide })); sh.position.set(lx, 1.88, lz); l.add(sh);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M.lamp); bulb.position.set(lx, 1.79, lz); l.add(bulb);
+      fixture(l, lx, lz, H, M);
     }
   }
   g = group(0.8); plant(g, runX1 - 0.25, 0.3, 0.92, 0.55);
@@ -436,7 +499,7 @@ function bedroom({ W, D, H, M }) {
     if (x0 < 0.02 || x1 > W - 0.02) continue;
     g = group(t); box(g, x0, x1, 0, 0.55, 0, 0.42, M.main); box(g, x0 + 0.02, x1 - 0.02, 0.3, 0.32, 0.42, 0.43, M.handle, false);
     cyl(g, (x0 + x1) / 2, 0.55, 0.85, 0.2, 0.02, M.black, 8);
-    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.2, 24, 1, true), M.lamp); sh.position.set((x0 + x1) / 2, 0.92, 0.2); g.add(sh);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.2, 24, 1, true), M.lamp); sh.position.set((x0 + x1) / 2, 0.92, 0.2); g.add(sh); spots.push([(x0 + x1) / 2, 0.95, 0.3]);
   }
   // commode mur gauche
   if (D > 2.6) { g = group(0.32); const z0 = Math.min(D - 1.6, 1.2), z1 = z0 + 1.2;
@@ -472,7 +535,7 @@ function living({ W, D, H, M }) {
   // fauteuil + lampe + plante
   g = group(0.56); const ax = Math.min(W - 0.6, sx1 + 0.3) ; const az = 1.3;
   if (ax + 0.4 < W) { box(g, ax - 0.4, ax + 0.4, 0.1, 0.45, az - 0.4, az + 0.4, std(state.acc, 0.9)); box(g, ax + 0.25, ax + 0.4, 0.1, 0.85, az - 0.4, az + 0.4, std(state.acc, 0.9)); }
-  g = group(0.64); cyl(g, 0.5, 0, 1.55, D - 0.4, 0.015, M.black, 8); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.26, 24, 1, true), M.lamp); sh.position.set(0.5, 1.6, D - 0.4); g.add(sh); cyl(g, 0.5, 0, 0.02, D - 0.4, 0.15, M.black);
+  g = group(0.64); cyl(g, 0.5, 0, 1.55, D - 0.4, 0.015, M.black, 8); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.26, 24, 1, true), M.lamp); sh.position.set(0.5, 1.6, D - 0.4); g.add(sh); spots.push([0.5, 1.55, D - 0.4]); cyl(g, 0.5, 0, 0.02, D - 0.4, 0.15, M.black);
   g = group(0.7); plant(g, W - 0.35, 0.35, 0, 1.1);
 }
 function office({ W, D, H, M }) {
@@ -701,7 +764,8 @@ $("save").addEventListener("click", async () => {
 
 // ------------------------------------------------------------------ démarrage
 buildRooms();
-swatches("sw-wall", WALLS, "wall"); swatches("sw-main", MAINS, "main"); swatches("sw-acc", ACCS, "acc"); swatches("sw-floor", FLOORS, "floor", true);
+swatches("sw-wall", WALLS, "wall"); swatches("sw-main", MAINS, "main", false, true); swatches("sw-acc", ACCS, "acc", false, true); swatches("sw-floor", FLOORS, "floor", true, true);
+swatches("sw-fix", FIXTURES, "fixture", true); swatches("sw-mood", MOODS_L, "mood", true);
 for (const id of ["w", "d", "h"]) $(id).addEventListener("change", () => rebuild(true));
 $("client").addEventListener("input", () => (state.client = $("client").value));
 $("company").addEventListener("input", () => (state.company = $("company").value));
