@@ -44,7 +44,7 @@ legend { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; colo
 .rooms button[aria-pressed="true"] { background: var(--cyan); color: var(--bg); border-color: var(--cyan); }
 .dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
-input[type=number], input[type=text] { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
+input[type=number], input[type=text], input[type=date] { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
 input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .unit { position: relative; }
 .unit input { padding-right: 30px; }
@@ -117,6 +117,15 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
 .bom td.ph label input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .bom td.ph .lnk { background: none; border: 0; color: var(--muted); font: 600 12px var(--body); padding: 0; cursor: pointer; text-decoration: underline; }
 .bom .note { color: var(--muted); font-size: 13px; margin: 0; }
+.inv { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 12px; }
+.inv input[type=date] { color-scheme: dark; }
+.inv .presets .btn { padding: 14px 22px; font-size: 16px; }
+.inv h3 { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 0; }
+.inv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.inv fieldset { display: grid; gap: 10px; align-content: start; }
+.inv textarea { width: 100%; font: 15px var(--body); padding: 10px; border-radius: 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); resize: vertical; }
+.fmt2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 860px) { .inv-grid { grid-template-columns: minmax(0, 1fr); } }
 .bom .foot { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .hdr-r { display: flex; align-items: center; gap: 14px; }
 .logout { color: var(--muted); font-size: 14px; }
@@ -295,6 +304,34 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
       <p class="note">Ajoutez la photo de chaque produit choisi (luminaire, miroir, douche, toilette…) : elle apparaît sur la fiche du projet. Les prix sont des prix de détail indicatifs au Québec (avant installation) : remplacez-les par ceux de vos fournisseurs. Estimation pour préparer la soumission, calculée à partir du modèle 3D. Validez les mesures sur place avant de commander.</p>
       <div class="presets"><button class="btn vid" type="button" id="bom-sheet">Créer la fiche du projet (image)</button>
       <button class="btn img" type="button" id="bom-csv">Télécharger la liste (CSV)</button></div>
+    </div>
+    <div class="inv" id="inv">
+      <h3>Facture ou soumission</h3>
+      <p class="note">Remplissez une seule fois vos coordonnées : elles restent sur cet appareil. La facture reprend la liste ci-dessus, vos prix et les taxes.</p>
+      <div class="inv-grid">
+        <fieldset><legend>Document</legend>
+          <div class="unitsw inv-type" id="inv-type"><button type="button" data-v="Facture" aria-pressed="true">Facture</button><button type="button" data-v="Soumission" aria-pressed="false">Soumission</button></div>
+          <label class="f">Numéro<input id="inv-no" type="text" maxlength="24"></label>
+          <label class="f">Date<input id="inv-date" type="date"></label>
+          <label class="f">Main-d'œuvre / installation ($) <span class="opt">(facultatif)</span><input id="inv-labor" type="number" min="0" step="0.01" placeholder="0,00"></label>
+        </fieldset>
+        <fieldset><legend>Votre entreprise</legend>
+          <label class="f">Nom de l'entreprise<input id="inv-co" type="text" maxlength="60" placeholder="Ex. : ABQ Construction"></label>
+          <label class="f">Adresse<input id="inv-co-adr" type="text" maxlength="120" placeholder="Rue, ville, code postal"></label>
+          <label class="f">Téléphone et courriel<input id="inv-co-tel" type="text" maxlength="80"></label>
+          <div class="fmt2"><label class="f">N° TPS<input id="inv-tps" type="text" maxlength="24"></label><label class="f">N° TVQ<input id="inv-tvq" type="text" maxlength="24"></label></div>
+          <label class="f">N° licence RBQ <span class="opt">(facultatif)</span><input id="inv-rbq" type="text" maxlength="24"></label>
+        </fieldset>
+        <fieldset><legend>Client</legend>
+          <label class="f">Nom du client<input id="inv-cl" type="text" maxlength="60" placeholder="Ex. : Julie Tremblay"></label>
+          <label class="f">Entreprise du client <span class="opt">(facultatif)</span><input id="inv-cl-co" type="text" maxlength="60"></label>
+          <label class="f">Adresse des travaux<input id="inv-cl-adr" type="text" maxlength="120"></label>
+          <label class="f">Téléphone et courriel<input id="inv-cl-tel" type="text" maxlength="80"></label>
+        </fieldset>
+      </div>
+      <label class="f">Conditions et notes<textarea id="inv-notes" rows="2" maxlength="400">Paiement à la réception. Merci de votre confiance !</textarea></label>
+      <div class="presets"><button class="btn vid" type="button" id="inv-pdf">Facture PDF</button><button class="btn img" type="button" id="inv-xlsx">Facture Excel</button></div>
+      <p class="status" id="inv-status" role="status"></p>
     </div>
   </section>
 </div>
@@ -1115,6 +1152,193 @@ $("bom-csv").addEventListener("click", () => {
   saveBlob(new Blob([csv], { type: "text/csv" }), `materiel-${slug()}.csv`, $("status"));
 });
 
+
+// ------------------------------------------------------------------ facture (PDF + Excel)
+const INV_IDS = ["inv-no", "inv-date", "inv-labor", "inv-co", "inv-co-adr", "inv-co-tel", "inv-tps", "inv-tvq", "inv-rbq", "inv-cl", "inv-cl-co", "inv-cl-adr", "inv-cl-tel", "inv-notes"];
+const INV_KEEP = ["inv-co", "inv-co-adr", "inv-co-tel", "inv-tps", "inv-tvq", "inv-rbq", "inv-notes"];
+let invType = "Facture";
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+(function initInv() {
+  const today = new Date(), iso = new Date(today - today.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  $("inv-date").value = iso;
+  const seq = parseInt(store.get("flowba-inv-seq") || "0", 10) + 1;
+  $("inv-no").value = "F-" + iso.slice(0, 4) + "-" + String(seq).padStart(3, "0");
+  let saved = {}; try { saved = JSON.parse(store.get("flowba-inv") || "{}") || {}; } catch (e) {}
+  for (const id of INV_KEEP) if (saved[id]) $(id).value = saved[id];
+  for (const id of INV_KEEP) $(id).addEventListener("change", () => { const o = {}; for (const k of INV_KEEP) o[k] = $(k).value; store.set("flowba-inv", JSON.stringify(o)); });
+  for (const b of $("inv-type").querySelectorAll("button")) b.addEventListener("click", () => {
+    invType = b.dataset.v; for (const x of $("inv-type").querySelectorAll("button")) x.setAttribute("aria-pressed", x === b);
+    $("inv-pdf").textContent = invType + " PDF"; $("inv-xlsx").textContent = invType + " Excel";
+    const no = $("inv-no"); no.value = no.value.replace(/^[FS]-/, invType === "Facture" ? "F-" : "S-");
+  });
+})();
+function invData() {
+  if (!readDims()) return null;
+  renderBom();
+  const v = (id) => $(id).value.trim();
+  const co = v("inv-co") || state.company.trim(), cl = v("inv-cl") || state.client.trim();
+  const labor = Math.max(0, parseFloat($("inv-labor").value) || 0);
+  const rows = bomRows.map((r) => ({ cat: r.cat, name: r.name, qty: r.qty, detail: r.detail, pq: +r.pq, pu: r.pu, price: +r.price, total: +r.total }));
+  if (labor > 0) rows.push({ cat: "Main-d'œuvre", name: "Main-d'œuvre et installation", qty: "forfait", detail: "", pq: 1, pu: "forfait", price: labor, total: labor });
+  const sub = rows.reduce((a, r) => a + r.total, 0), tps = sub * 0.05, tvq = sub * 0.09975;
+  const d = v("inv-date"), dd = d ? new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }) : "";
+  return { type: invType, no: v("inv-no"), date: dd, co, coAdr: v("inv-co-adr"), coTel: v("inv-co-tel"), tpsNo: v("inv-tps"), tvqNo: v("inv-tvq"), rbq: v("inv-rbq"),
+    cl, clCo: v("inv-cl-co"), clAdr: v("inv-cl-adr"), clTel: v("inv-cl-tel"), notes: v("inv-notes"),
+    project: `${ROOMS[state.room].label} · ${fmt(state.w)} × ${fmt(state.d)} × ${fmt(state.h)}`, rows, sub, tps, tvq, total: sub + tps + tvq };
+}
+function invFileName(D, ext) {
+  const s = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+  return [s(D.type), s(D.no), s(D.cl || ROOMS[state.room].label)].filter(Boolean).join("-") + "." + ext;
+}
+function bumpSeq() { const m = /(\d+)$/.exec($("inv-no").value); if (m) store.set("flowba-inv-seq", String(parseInt(m[1], 10))); }
+const libs = {};
+function loadLib(url, test) {
+  if (test()) return Promise.resolve();
+  return libs[url] || (libs[url] = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = url; sc.onload = () => res(); sc.onerror = () => { delete libs[url]; rej(new Error("lib")); }; document.head.appendChild(sc); }));
+}
+function shot3D(wpx, hpx) { // image de la pièce pour l'en-tête
+  mode = "live"; setTimeline(99); controls.update(); renderer.render(scene, camera);
+  const c = document.createElement("canvas"); c.width = wpx; c.height = hpx; const x = c.getContext("2d");
+  const sw = gl.width, sh = gl.height, k = Math.max(wpx / sw, hpx / sh) * 1.12, cw = wpx / k, ch = hpx / k;
+  x.fillStyle = "#EEF1F5"; x.fillRect(0, 0, wpx, hpx);
+  x.drawImage(gl, (sw - cw) / 2, (sh - ch) / 2 + sh * 0.03, cw, ch, 0, 0, wpx, hpx);
+  return c.toDataURL("image/jpeg", 0.9);
+}
+const I_NAVY = [11, 18, 32], I_CYAN = [34, 211, 238], I_YEL = [255, 212, 0], I_INK = [30, 38, 52], I_GREY = [110, 122, 140];
+const pm = (v) => money(v).replace(/[  ]/g, " ");
+const latin = (t) => String(t).replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/→/g, "->").replace(/≈\s?/g, "env. ").replace(/[≤]/g, "<=").replace(/[≥]/g, ">=").replace(/œ/g, "oe").replace(/Œ/g, "OE");
+$("inv-pdf").addEventListener("click", async () => {
+  const st = $("inv-status"), D = invData(); if (!D) return;
+  if (!D.cl) { st.textContent = "Entrez le nom du client."; $("inv-cl").focus(); return; }
+  st.textContent = "Préparation du PDF…";
+  try {
+    await loadLib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => window.jspdf);
+    await loadLib("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js", () => window.jspdf && window.jspdf.jsPDF.API.autoTable);
+  } catch (e) { st.textContent = "Connexion Internet requise pour créer le PDF. Réessayez."; return; }
+  const doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40;
+  const T = (t) => latin(t);
+  // bandeau
+  doc.setFillColor(...I_NAVY); doc.rect(0, 0, W, 118, "F");
+  doc.setFillColor(...I_CYAN); doc.rect(0, 118, W, 4, "F");
+  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(20);
+  doc.text(T(D.co || "Votre entreprise"), M, 50);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(200, 210, 225);
+  let y = 66; for (const l of [D.coAdr, D.coTel, [D.tpsNo && "TPS " + D.tpsNo, D.tvqNo && "TVQ " + D.tvqNo, D.rbq && "RBQ " + D.rbq].filter(Boolean).join("   ")].filter(Boolean)) { doc.text(T(l), M, y); y += 13; }
+  doc.setTextColor(...I_YEL); doc.setFont("helvetica", "bold"); doc.setFontSize(28); doc.text(T(D.type.toUpperCase()), W - M, 52, { align: "right" });
+  doc.setTextColor(255, 255, 255); doc.setFontSize(10); doc.setFont("helvetica", "normal");
+  doc.text(T("N° " + D.no), W - M, 72, { align: "right" }); doc.text(T(D.date), W - M, 86, { align: "right" });
+  // client + projet
+  const top = 146;
+  doc.setFillColor(244, 246, 249); doc.roundedRect(M, top, 300, 104, 6, 6, "F");
+  doc.setFillColor(...I_CYAN); doc.rect(M, top, 4, 104, "F");
+  doc.setTextColor(...I_GREY); doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.text(T(D.type === "Facture" ? "FACTURÉ À" : "PRÉPARÉE POUR"), M + 16, top + 20);
+  doc.setTextColor(...I_INK); doc.setFontSize(13); doc.text(T(D.cl), M + 16, top + 40);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); y = top + 56;
+  for (const l of [D.clCo, D.clAdr, D.clTel].filter(Boolean)) { doc.text(T(l), M + 16, y, { maxWidth: 270 }); y += 13; }
+  try { const img = shot3D(560, 300); doc.addImage(img, "JPEG", W - M - 196, top, 196, 105); doc.setDrawColor(220, 226, 234); doc.rect(W - M - 196, top, 196, 105); } catch (e) {}
+  doc.setTextColor(...I_INK); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.text(T(D.project), W - M - 196, top + 120);
+  // tableau
+  const body = []; let last = "";
+  for (const r of D.rows) {
+    if (r.cat !== last) { body.push([{ content: T(r.cat.toUpperCase()), colSpan: 4, styles: { fillColor: [232, 250, 253], textColor: [8, 120, 140], fontStyle: "bold", fontSize: 8 } }]); last = r.cat; }
+    body.push([{ content: T(r.name) + (r.detail ? "\n" + T(r.detail) : ""), styles: {} }, T(r.qty), T(pm(r.price) + " / " + r.pu), T(pm(r.total))]);
+  }
+  doc.autoTable({
+    startY: top + 136, margin: { left: M, right: M }, head: [["Description", "Quantité", "Prix unitaire", "Montant"]], body,
+    theme: "plain", styles: { font: "helvetica", fontSize: 9, textColor: I_INK, cellPadding: { top: 6, bottom: 6, left: 8, right: 8 }, lineColor: [228, 232, 238], lineWidth: { bottom: 0.6 } },
+    headStyles: { fillColor: I_NAVY, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 },
+    columnStyles: { 0: { cellWidth: "auto" }, 1: { cellWidth: 80 }, 2: { cellWidth: 105, halign: "right" }, 3: { cellWidth: 80, halign: "right", fontStyle: "bold" } },
+    didParseCell: (h) => { if (h.section === "head" && h.column.index >= 2) h.cell.styles.halign = "right"; if (h.section === "body" && h.column.index === 0 && typeof h.cell.raw === "object" && h.cell.raw.content && h.cell.raw.content.includes("\n")) h.cell.styles.textColor = I_INK; },
+    didDrawCell: (h) => { /* rien */ },
+  });
+  // totaux
+  y = doc.lastAutoTable.finalY + 16; if (y > H - 190) { doc.addPage(); y = 50; }
+  const bx = W - M - 230;
+  doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(...I_INK);
+  for (const [lab, val] of [["Sous-total", D.sub], ["TPS 5 %", D.tps], ["TVQ 9,975 %", D.tvq]]) { doc.text(T(lab), bx + 10, y + 12); doc.text(T(pm(val)), W - M - 10, y + 12, { align: "right" }); y += 20; }
+  doc.setFillColor(...I_NAVY); doc.roundedRect(bx, y + 2, 230, 34, 5, 5, "F");
+  doc.setTextColor(...I_YEL); doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+  doc.text(T("TOTAL"), bx + 12, y + 24); doc.text(T(pm(D.total)), W - M - 12, y + 24, { align: "right" });
+  // notes
+  let ny = y + 60; doc.setTextColor(...I_GREY); doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.text("CONDITIONS", M, ny);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...I_INK);
+  const notes = doc.splitTextToSize(T(D.notes || ""), W - 2 * M); doc.text(notes, M, ny + 14);
+  // pied de page
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFillColor(...I_CYAN); doc.rect(0, H - 34, W, 2, "F");
+    doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(...I_GREY);
+    doc.text(T("Prix et quantités calculés à partir du plan 3D. Valider les mesures sur place avant de commander."), M, H - 18);
+    doc.setFont("helvetica", "bold"); doc.setTextColor(...I_NAVY); doc.text("flowba.io", W - M, H - 18, { align: "right" });
+    if (pages > 1) { doc.setFont("helvetica", "normal"); doc.setTextColor(...I_GREY); doc.text(`${i} / ${pages}`, W - M - 52, H - 18, { align: "right" }); }
+  }
+  bumpSeq();
+  await saveBlob(doc.output("blob"), invFileName(D, "pdf"), st);
+});
+$("inv-xlsx").addEventListener("click", async () => {
+  const st = $("inv-status"), D = invData(); if (!D) return;
+  if (!D.cl) { st.textContent = "Entrez le nom du client."; $("inv-cl").focus(); return; }
+  st.textContent = "Préparation du fichier Excel…";
+  try { await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js", () => window.ExcelJS); }
+  catch (e) { st.textContent = "Connexion Internet requise pour créer le fichier Excel. Réessayez."; return; }
+  const wb = new window.ExcelJS.Workbook(); wb.creator = D.co || "Studio 3D Flowba";
+  const ws = wb.addWorksheet(D.type, { pageSetup: { paperSize: 1, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .5, right: .5, top: .6, bottom: .6, header: .3, footer: .3 } }, views: [{ showGridLines: false }] });
+  ws.columns = [{ width: 34 }, { width: 34 }, { width: 11 }, { width: 9 }, { width: 15 }, { width: 16 }];
+  const hex = (a) => "FF" + a.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+  const fill = (c, rgb) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: hex(rgb) } }; };
+  const MONEY = '#,##0.00 "$"';
+  // bandeau
+  for (let r = 1; r <= 5; r++) for (let c = 1; c <= 6; c++) fill(ws.getCell(r, c), I_NAVY);
+  ws.getRow(1).height = 30;
+  ws.mergeCells("A1:D1"); Object.assign(ws.getCell("A1"), { value: D.co || "Votre entreprise", font: { bold: true, size: 18, color: { argb: "FFFFFFFF" } } });
+  ws.mergeCells("E1:F1"); Object.assign(ws.getCell("E1"), { value: D.type.toUpperCase(), font: { bold: true, size: 20, color: { argb: hex(I_YEL) } }, alignment: { horizontal: "right" } });
+  const sub = [D.coAdr, D.coTel, [D.tpsNo && "TPS " + D.tpsNo, D.tvqNo && "TVQ " + D.tvqNo, D.rbq && "RBQ " + D.rbq].filter(Boolean).join("   ")];
+  sub.forEach((t, i) => { ws.mergeCells(`A${2 + i}:D${2 + i}`); Object.assign(ws.getCell(`A${2 + i}`), { value: t || "", font: { size: 10, color: { argb: "FFC8D2E1" } } }); });
+  ws.mergeCells("E2:F2"); Object.assign(ws.getCell("E2"), { value: "N° " + D.no, font: { size: 11, bold: true, color: { argb: "FFFFFFFF" } }, alignment: { horizontal: "right" } });
+  ws.mergeCells("E3:F3"); Object.assign(ws.getCell("E3"), { value: D.date, font: { size: 10, color: { argb: "FFFFFFFF" } }, alignment: { horizontal: "right" } });
+  for (let c = 1; c <= 6; c++) fill(ws.getCell(6, c), I_CYAN); ws.getRow(6).height = 4;
+  // client
+  let r = 8;
+  ws.getCell(`A${r}`).value = D.type === "Facture" ? "FACTURÉ À" : "PRÉPARÉE POUR"; ws.getCell(`A${r}`).font = { bold: true, size: 9, color: { argb: hex(I_GREY) } };
+  ws.getCell(`D${r}`).value = "PROJET"; ws.getCell(`D${r}`).font = { bold: true, size: 9, color: { argb: hex(I_GREY) } };
+  r++; ws.getCell(`A${r}`).value = D.cl; ws.getCell(`A${r}`).font = { bold: true, size: 13 };
+  ws.mergeCells(`D${r}:F${r}`); ws.getCell(`D${r}`).value = D.project.replace(/·/g, "-");
+  for (const t of [D.clCo, D.clAdr, D.clTel].filter(Boolean)) { r++; ws.getCell(`A${r}`).value = t; ws.getCell(`A${r}`).font = { size: 10 }; }
+  for (let k = 8; k <= r; k++) { ws.getCell(`A${k}`).border = { left: { style: "thick", color: { argb: hex(I_CYAN) } } }; }
+  // tableau
+  r += 2; const head = ws.getRow(r); head.values = ["Description", "Détail", "Quantité", "Unité", "Prix unitaire", "Montant"]; head.height = 22;
+  head.eachCell((c, i) => { fill(c, I_NAVY); c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.alignment = { vertical: "middle", horizontal: i >= 3 ? "right" : "left" }; });
+  const first = r + 1; let last = "";
+  for (const it of D.rows) {
+    if (it.cat !== last) { r++; ws.mergeCells(`A${r}:F${r}`); const c = ws.getCell(`A${r}`); c.value = it.cat.toUpperCase(); fill(c, [232, 250, 253]); c.font = { bold: true, size: 9, color: { argb: "FF08788C" } }; last = it.cat; }
+    r++; const row = ws.getRow(r);
+    row.getCell(1).value = it.name; row.getCell(2).value = [/^[\d.,]+$/.test(it.qty) ? "" : it.qty, it.detail].filter(Boolean).join(" · ");
+    row.getCell(3).value = Math.round(it.pq * 100) / 100; row.getCell(4).value = it.pu; row.getCell(5).value = it.price;
+    row.getCell(6).value = { formula: `C${r}*E${r}`, result: it.total };
+    row.getCell(2).alignment = { wrapText: true, vertical: "top" }; row.getCell(1).alignment = { wrapText: true, vertical: "top" };
+    row.getCell(2).font = { size: 9, color: { argb: hex(I_GREY) } };
+    row.getCell(3).alignment = { horizontal: "right", vertical: "top" }; row.getCell(4).alignment = { horizontal: "right", vertical: "top" };
+    row.getCell(5).numFmt = MONEY; row.getCell(6).numFmt = MONEY; row.getCell(5).alignment = row.getCell(6).alignment = { vertical: "top" }; row.getCell(6).font = { bold: true };
+    row.eachCell({ includeEmpty: true }, (c) => { c.border = { bottom: { style: "thin", color: { argb: "FFE4E8EE" } } }; });
+  }
+  const lastRow = r;
+  const tot = (lab, f, res, big) => { r++; ws.mergeCells(`D${r}:E${r}`); const a = ws.getCell(`D${r}`), b = ws.getCell(`F${r}`); a.value = lab; a.alignment = { horizontal: "right" }; b.value = { formula: f, result: res }; b.numFmt = MONEY;
+    if (big) { fill(a, I_NAVY); fill(b, I_NAVY); a.font = b.font = { bold: true, size: 13, color: { argb: hex(I_YEL) } }; ws.getRow(r).height = 24; } else { a.font = { size: 10 }; b.font = { size: 10 }; } return r; };
+  r++;
+  const rs = tot("Sous-total", `SUM(F${first}:F${lastRow})`, D.sub);
+  const rt = tot("TPS 5 %", `ROUND(F${rs}*0.05,2)`, D.tps);
+  const rq = tot("TVQ 9,975 %", `ROUND(F${rs}*0.09975,2)`, D.tvq);
+  tot("TOTAL", `F${rs}+F${rt}+F${rq}`, D.total, true);
+  r += 2; ws.getCell(`A${r}`).value = "CONDITIONS"; ws.getCell(`A${r}`).font = { bold: true, size: 9, color: { argb: hex(I_GREY) } };
+  r++; ws.mergeCells(`A${r}:F${r}`); ws.getCell(`A${r}`).value = D.notes || ""; ws.getCell(`A${r}`).alignment = { wrapText: true, vertical: "top" }; ws.getRow(r).height = 32;
+  r += 2; ws.mergeCells(`A${r}:E${r}`); ws.getCell(`A${r}`).value = "Prix et quantités calculés à partir du plan 3D. Valider les mesures sur place avant de commander."; ws.getCell(`A${r}`).font = { size: 8, color: { argb: hex(I_GREY) } };
+  ws.getCell(`F${r}`).value = "flowba.io"; ws.getCell(`F${r}`).font = { bold: true, size: 9, color: { argb: hex(I_NAVY) } }; ws.getCell(`F${r}`).alignment = { horizontal: "right" };
+  ws.pageSetup.printArea = `A1:F${r}`;
+  ws.eachRow({ includeEmpty: true }, (row) => row.eachCell({ includeEmpty: true }, (c) => { c.font = Object.assign({ size: 10 }, c.font || {}, { name: "Calibri" }); }));
+  const buf = await wb.xlsx.writeBuffer();
+  bumpSeq();
+  await saveBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), invFileName(D, "xlsx"), st);
+});
 // ------------------------------------------------------------------ photo d'inspiration
 const STYLE_KEYS = ["wall", "main", "acc", "tile", "floor", "fixture", "mood"];
 const SW = [["sw-wall", "wall"], ["sw-main", "main"], ["sw-acc", "acc"], ["sw-tile", "tile"], ["sw-floor", "floor"], ["sw-fix", "fixture"], ["sw-mood", "mood"]];
