@@ -306,7 +306,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outl
     </table></div>
     <div class="foot">
       <p class="note">Ajoutez la photo de chaque produit choisi (luminaire, miroir, douche, toilette…) : elle apparaît sur la fiche du projet. Les prix sont des prix de détail indicatifs au Québec (avant installation) : remplacez-les par ceux de vos fournisseurs. Estimation pour préparer la soumission, calculée à partir du modèle 3D. Validez les mesures sur place avant de commander.</p>
-      <div class="presets"><button class="btn vid" type="button" id="bom-sheet">Créer la fiche du projet (image)</button>
+      <div class="presets"><button class="btn ghost" type="button" id="bom-voice" aria-label="Écouter la liste de matériel à voix haute">🔊 Écouter la liste</button><button class="btn vid" type="button" id="bom-sheet">Créer la fiche du projet (image)</button>
       <button class="btn img" type="button" id="bom-csv">Télécharger la liste (CSV)</button></div>
     </div>
     <div class="inv" id="inv">
@@ -1360,6 +1360,22 @@ $("inv-xlsx").addEventListener("click", async () => {
   const buf = await wb.xlsx.writeBuffer();
   bumpSeq();
   await saveBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), invFileName(D, "xlsx"), st);
+});
+
+// ------------------------------------------------------------------ version vocale
+function speakText(text, out) {
+  if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) { out.textContent = "La lecture vocale n'est pas disponible sur cet appareil."; return; }
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+  const v = voices.find((x) => /^fr-CA/i.test(x.lang)) || voices.find((x) => /^fr/i.test(x.lang));
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : "fr-CA"; u.rate = 0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+$("bom-voice").addEventListener("click", () => {
+  if (!bomRows.length) { $("status").textContent = "Affichez d'abord la liste de matériel (étape 5)."; return; }
+  const lines = bomRows.map((r) => `${r.name}, ${r.qty}.`).join(" ");
+  speakText(`Liste de matériel. ${lines} Total estimé, taxes incluses : ${Math.round(bomTotals.total)} dollars. Les prix sont indicatifs. Validez les mesures sur place.`, $("status"));
 });
 // ------------------------------------------------------------------ photo d'inspiration
 const STYLE_KEYS = ["wall", "main", "acc", "tile", "floor", "fixture", "mood"];
